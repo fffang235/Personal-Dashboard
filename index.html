@@ -1,0 +1,376 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2575.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Times; -webkit-text-stroke: #000000}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Times; -webkit-text-stroke: #000000; min-height: 14.0px}
+    span.s1 {font-kerning: none}
+  </style>
+</head>
+<body>
+<p class="p1"><span class="s1">&lt;!doctype html&gt;</span></p>
+<p class="p1"><span class="s1">&lt;html lang="vi"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;head&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;meta charset="utf-8" /&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;meta name="theme-color" content="#F3E6F4" /&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;meta name="apple-mobile-web-app-capable" content="yes" /&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;meta name="apple-mobile-web-app-status-bar-style" content="default" /&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;title&gt;Life Planner PWA&lt;/title&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;link rel="manifest" href="manifest.json" /&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;style&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>:root {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--bg-grad: linear-gradient(135deg, #F8F2FA 0%, #F3E6F4 52%, #FCEEF3 100%);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--glass: rgba(255, 255, 255, 0.62);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--glass-border: rgba(255, 255, 255, 0.85);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--text-main: #4A3550;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--text-muted: #7C6382;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--accent-1: #C99AD8;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--accent-2: #E3A7C4;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>--radius: 20px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>* { box-sizing: border-box; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>body {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>margin: 0;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>min-height: 100dvh;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>color: var(--text-main);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background: var(--bg-grad);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>-webkit-font-smoothing: antialiased;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.app {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>display: grid;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>grid-template-columns: 240px 1fr;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>min-height: 100dvh;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.sidebar {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>padding: 20px 14px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background: var(--glass);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>backdrop-filter: blur(18px);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>-webkit-backdrop-filter: blur(18px);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border-right: 1px solid var(--glass-border);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>display: flex;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>flex-direction: column;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>gap: 8px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>position: sticky;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>top: 0;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>height: 100dvh;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.brand {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-weight: 700;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-size: 16px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>padding: 6px 12px 14px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>letter-spacing: -0.01em;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.nav-btn {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border: 0;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background: transparent;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>color: var(--text-muted);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>text-align: left;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>padding: 11px 14px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border-radius: 14px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-size: 14px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-weight: 500;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>cursor: pointer;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>transition: background 0.15s ease, color 0.15s ease;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.nav-btn:hover { background: rgba(201, 154, 216, 0.18); color: var(--text-main); }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.nav-btn.active {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background: linear-gradient(135deg, rgba(201, 154, 216, 0.35), rgba(227, 167, 196, 0.35));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>color: var(--text-main);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-weight: 600;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.sidebar-footer {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>margin-top: auto;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>display: flex;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>flex-direction: column;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>gap: 8px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>padding-top: 12px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border-top: 1px solid rgba(124, 99, 130, 0.15);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.main {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>padding: 24px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>max-width: 1180px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>width: 100%;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>margin: 0 auto;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.card {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background: var(--glass);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>backdrop-filter: blur(18px);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>-webkit-backdrop-filter: blur(18px);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border: 1px solid var(--glass-border);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border-radius: var(--radius);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>padding: 20px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>box-shadow: 0 10px 30px rgba(74, 53, 80, 0.06);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.btn {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border: 1px solid rgba(124, 99, 130, 0.22);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background: rgba(255, 255, 255, 0.72);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>color: var(--text-main);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>padding: 9px 14px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border-radius: 12px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-size: 13px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>font-weight: 600;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>cursor: pointer;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.btn.primary {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>border: 0;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background: linear-gradient(135deg, var(--accent-1), var(--accent-2));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>color: #fff;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.btn.danger { color: #8f2d4b; border-color: rgba(143, 45, 75, 0.25); }</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.muted { color: var(--text-muted); font-size: 13px; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.status { margin-top: 12px; font-size: 13px; color: var(--text-muted); }</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>.bottom-nav { display: none; }</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>@media (max-width: 820px) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>.app { grid-template-columns: 1fr; padding-bottom: 76px; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>.sidebar { display: none; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>.main { padding: 16px; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>.bottom-nav {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>display: flex;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>position: fixed;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>left: 0; right: 0; bottom: 0;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>padding: 8px 8px calc(8px + env(safe-area-inset-bottom));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>background: rgba(255, 255, 255, 0.85);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>backdrop-filter: blur(18px);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>border-top: 1px solid var(--glass-border);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>gap: 4px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>overflow-x: auto;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>z-index: 20;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>.bottom-nav .nav-btn {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>flex: 0 0 auto;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>text-align: center;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>padding: 8px 10px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>font-size: 12px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/style&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/head&gt;</span></p>
+<p class="p1"><span class="s1">&lt;body&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;div class="app"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;aside class="sidebar" aria-label="Điều hướng chính"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="brand"&gt;Pastel OS&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div id="nav-desktop"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="sidebar-footer"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;button class="btn" id="btn-export"&gt;Export JSON&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;button class="btn" id="btn-import"&gt;Import JSON&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;button class="btn danger" id="btn-reset"&gt;Reset dữ liệu&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;input type="file" id="import-file" accept="application/json" hidden /&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/aside&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;main class="main"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;section class="card" id="view-root"&gt;&lt;/section&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="status" id="storage-status"&gt;Đang khởi tạo IndexedDB...&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/main&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;nav class="bottom-nav" id="nav-mobile" aria-label="Điều hướng di động"&gt;&lt;/nav&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;script&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const NAV_ITEMS = [</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "main", label: "Main Radar" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "yearly", label: "Yearly Goal" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "todo", label: "To-Do" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "reading", label: "Reading" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "gym", label: "Gym (JPG)" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "mood", label: "Mood &amp; Body" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "spirit", label: "Tâm linh" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "diary", label: "Diary (JPG)" },</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>{ id: "settings", label: "Backup" }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>];</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const DB_NAME = "pastel_os_db";</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const DB_VERSION = 1;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const STORE_NAME = "records";</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>// Adapter khung để sau này cắm Supabase (auth + RLS) mà không sửa UI</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const StorageAdapter = {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>db: null,</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>async init() {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>if (!("indexedDB" in window)) return;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>this.db = await new Promise((resolve, reject) =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>const req = indexedDB.open(DB_NAME, DB_VERSION);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>req.onupgradeneeded = () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const db = req.result;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (!db.objectStoreNames.contains(STORE_NAME)) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>db.createObjectStore(STORE_NAME, { keyPath: "key" });</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>req.onsuccess = () =&gt; resolve(req.result);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>req.onerror = () =&gt; reject(req.error);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>async get(key, fallback = null) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>try {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>if (this.db) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const val = await new Promise((resolve, reject) =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>const tx = this.db.transaction(STORE_NAME, "readonly");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>const req = tx.objectStore(STORE_NAME).get(key);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>req.onsuccess = () =&gt; resolve(req.result ? req.result.value : fallback);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>req.onerror = () =&gt; reject(req.error);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>return val;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>} catch (_) {}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>try {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>const raw = localStorage.getItem(DB_NAME + ":" + key);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>return raw ? JSON.parse(raw) : fallback;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>} catch (_) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>return fallback;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>async set(key, value) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>try {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>if (this.db) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>await new Promise((resolve, reject) =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>const tx = this.db.transaction(STORE_NAME, "readwrite");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>tx.objectStore(STORE_NAME).put({ key, value });</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>tx.oncomplete = resolve;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">              </span>tx.onerror = () =&gt; reject(tx.error);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>return;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>} catch (_) {}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>try {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>localStorage.setItem(DB_NAME + ":" + key, JSON.stringify(value));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>} catch (_) {}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>async exportAll() {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const keys = NAV_ITEMS.map(n =&gt; n.id).concat(["meta"]);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const out = {};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>for (const k of keys) out[k] = await this.get(k, null);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>return out;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>async importAll(data) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>for (const [k, v] of Object.entries(data || {})) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>if (v !== null &amp;&amp; v !== undefined) await this.set(k, v);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>async clearAll() {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>if (this.db) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>await new Promise((resolve, reject) =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const tx = this.db.transaction(STORE_NAME, "readwrite");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const req = tx.objectStore(STORE_NAME).clear();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>req.onsuccess = resolve;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>req.onerror = () =&gt; reject(req.error);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>Object.keys(localStorage)</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>.filter(k =&gt; k.startsWith(DB_NAME + ":"))</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>.forEach(k =&gt; localStorage.removeItem(k));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>};</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>let activeTab = "main";</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>function renderNav() {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const html = NAV_ITEMS.map(item =&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>`&lt;button class="nav-btn ${item.id === activeTab ? "active" : ""}" data-tab="${item.id}"&gt;${item.label}&lt;/button&gt;`</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>).join("");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.getElementById("nav-desktop").innerHTML = html;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.getElementById("nav-mobile").innerHTML = html;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.querySelectorAll(".nav-btn").forEach(btn =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>btn.onclick = () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>activeTab = btn.dataset.tab;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>renderNav();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>renderView();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>function renderView() {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const current = NAV_ITEMS.find(n =&gt; n.id === activeTab);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const root = document.getElementById("view-root");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>root.innerHTML = `</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;h2 style="margin:0 0 6px;"&gt;${current.label}&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;p class="muted" style="margin:0 0 16px;"&gt;Khung Lượt 1 đã sẵn sàng (dùng JPG cho Gym &amp; Diary, lưu IndexedDB). Sẵn sàng ghép module ở lượt tiếp theo.&lt;/p&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div class="row"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>&lt;button class="btn primary" id="btn-ping"&gt;Test lưu bản ghi nháp&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.getElementById("btn-ping").onclick = async () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const prev = (await StorageAdapter.get(activeTab, { pings: 0 })) || { pings: 0 };</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>prev.pings += 1;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>prev.updatedAt = new Date().toISOString();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>await StorageAdapter.set(activeTab, prev);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>setStatus(`Đã lưu ${activeTab} (lần #${prev.pings}) vào IndexedDB.`);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>function setStatus(msg) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.getElementById("storage-status").textContent = msg;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>async function bindBackupActions() {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.getElementById("btn-export").onclick = async () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const payload = await StorageAdapter.exportAll();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const url = URL.createObjectURL(blob);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const a = document.createElement("a");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>a.href = url;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>a.download = `pastel-os-backup-${new Date().toISOString().slice(0, 10)}.json`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>a.click();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>URL.revokeObjectURL(url);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>setStatus("Đã xuất file JSON backup.");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>};</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const input = document.getElementById("import-file");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.getElementById("btn-import").onclick = () =&gt; input.click();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>input.onchange = async () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const file = input.files?.[0];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>if (!file) return;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>try {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>const parsed = JSON.parse(await file.text());</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>await StorageAdapter.importAll(parsed);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>setStatus("Đã khôi phục dữ liệu từ JSON.");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>renderView();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>} catch {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">          </span>setStatus("File JSON không hợp lệ.");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>input.value = "";</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>};</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>document.getElementById("btn-reset").onclick = async () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>if (!confirm("Xóa toàn bộ dữ liệu local trong app này? Nhớ Export JSON trước nếu cần.")) return;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>await StorageAdapter.clearAll();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>setStatus("Đã xóa dữ liệu local.");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>renderView();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>(async () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>await StorageAdapter.init();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>renderNav();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>renderView();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>await bindBackupActions();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>setStatus(StorageAdapter.db ? "IndexedDB sẵn sàng (có fallback localStorage)." : "Đang dùng fallback localStorage.");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>if ("serviceWorker" in navigator) {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>navigator.serviceWorker.register("./sw.js").catch(() =&gt; {});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>})();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/script&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/body&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/html&gt;</span></p>
+</body>
+</html>
