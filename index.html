@@ -847,15 +847,11 @@ function linkedGoalsHtml(areaName) {
               </div>
             </div>
 
-            <div class="row" style="grid-column:1 / -1; justify-content:center; gap:8px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
+           <div class="row" style="grid-column:1 / -1; justify-content:center; gap:8px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
               <button class="btn primary small" id="y-save-scores">Save Scores</button>
               <button class="btn small" id="y-edit-scores">${isEditing ? "Done" : "Edit"}</button>
               <select id="y-year-select" style="width:auto; min-width:86px; padding:6px 10px;">
                 ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""}>${yr}</option>`).join("")}
-              </select>
-              <select id="y-history-select" style="width:auto; min-width:146px; padding:6px 10px;">
-                <option value="">View past year...</option>
-                ${yearList.map(yr => `<option value="${yr}">${yr} (${yr === y.activeYear ? "Current" : "Archive"})</option>`).join("")}
               </select>
               <button class="btn small" id="y-add-year">+ Year</button>
             </div>
@@ -909,8 +905,7 @@ function linkedGoalsHtml(areaName) {
         renderYearly(root);
       };
 
-      document.getElementById("y-year-select").onchange = e => switchYear(e.target.value);
-      document.getElementById("y-history-select").onchange = e => switchYear(e.target.value);
+    document.getElementById("y-year-select").onchange = e => switchYear(e.target.value);
       document.getElementById("y-add-year").onclick = () => {
         const nextDefault = String(Number(y.activeYear) + 1);
         const inputYear = prompt("Enter year (e.g. 2027):", nextDefault);
