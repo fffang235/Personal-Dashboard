@@ -1170,13 +1170,8 @@
       const isReadingTab = r.tab === "reading";
       const filtered = r.books.filter(b => b.status === r.tab);
 
-      root.innerHTML = `
-        <div class="card">
-          <h2>Book Tracker</h2>
-          <div class="pill-bar">
-            ${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}
-          </div>
-
+     <div class="card">
+          <h3>${tabs.find(tb => tb.id === r.tab)?.label || "Reading"} List</h3>
           <div class="grid-4" style="margin-bottom:8px;">
             <input id="book-title" placeholder="Book Title" />
             <input id="book-author" placeholder="Author" />
