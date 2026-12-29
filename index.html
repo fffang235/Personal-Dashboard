@@ -1092,20 +1092,20 @@
           </div>
 
           <div class="grid-4" style="margin-bottom:8px;">
-            <input id="book-title" placeholder="Book title..." />
-            <input id="book-author" placeholder="Author..." />
+            <input id="book-title" placeholder="Book title" />
+            <input id="book-author" placeholder="Author" />
             <input id="book-series" placeholder="Series (optional)" />
             <input id="book-track" placeholder="Track #" />
           </div>
           <div class="grid-4" style="margin-bottom:14px;">
             <input id="book-pdate" type="date" title="Purchase Date" />
-            <input id="book-where" placeholder="Where bought (e.g. Kobo, Fahasa, Amazon)" />
+            <input id="book-where" placeholder="at Bookstore (e.g. Kobo, Fahasa)" />
             <div class="row" style="gap:6px; flex-wrap:nowrap;">
-              <input id="book-price" type="number" step="0.01" placeholder="Price" />
-              <input id="book-currency" placeholder="Currency (USD, VND...)" value="VND" style="max-width:110px;" />
+              <input id="book-price" type="text" inputmode="decimal" placeholder="Price" />
+              <input id="book-currency" type="text" placeholder="Currency" value="VND" style="max-width:105px;" />
             </div>
             <div class="row" style="gap:6px; flex-wrap:nowrap;">
-              <input id="book-vnd" type="number" step="1" placeholder="Amount in VND" />
+              <input id="book-vnd" type="text" inputmode="numeric" placeholder="in VND" />
               <button class="btn primary" id="add-book">+ Add Book</button>
             </div>
           </div>
@@ -1121,7 +1121,7 @@
                   <div>
                     <b>${b.title}</b>
                     <span class="muted">— ${b.author || "Unknown"}</span>
-                    ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px;">${b.series ? `Series: <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
+                    ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
                   </div>
                   <div class="row">
                     <select data-bstatus="${b.id}" style="max-width:136px;">
@@ -1137,51 +1137,51 @@
 
                 <div class="grid-4" style="margin-bottom:10px;">
                   <div>
-                    <label class="muted">Purchase Date:</label>
+                    <label class="muted">Purchase Date</label>
                     <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
                   </div>
                   <div>
-                    <label class="muted">Where Bought:</label>
-                    <input type="text" placeholder="Store / platform..." value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" />
+                    <label class="muted">at Bookstore</label>
+                    <input type="text" placeholder="Store / platform" value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" />
                   </div>
                   <div>
-                    <label class="muted">Price & Currency:</label>
+                    <label class="muted">Price & Currency</label>
                     <div class="row" style="gap:6px; flex-wrap:nowrap; margin-top:3px;">
-                      <input type="number" step="0.01" placeholder="0" value="${b.price ?? ""}" data-bprice="${b.id}" />
+                      <input type="text" inputmode="decimal" placeholder="0" value="${b.price ?? ""}" data-bprice="${b.id}" />
                       <input type="text" placeholder="USD" value="${b.currency || ""}" data-bcurr="${b.id}" style="max-width:86px;" />
                     </div>
                   </div>
                   <div>
-                    <label class="muted">VND Equivalent:</label>
-                    <input type="number" step="1" placeholder="0" value="${b.vndAmount ?? ""}" data-bvnd="${b.id}" style="margin-top:3px;" />
+                    <label class="muted">in VND</label>
+                    <input type="text" inputmode="numeric" placeholder="0" value="${b.vndAmount ?? ""}" data-bvnd="${b.id}" style="margin-top:3px;" />
                   </div>
                 </div>
 
                 <div class="grid-3" style="margin-top:10px;">
                   <div>
-                    <div class="muted"><b>Kobo:</b> <span id="kpct-${b.id}">${kPct}</span>%</div>
+                    <div class="muted"><b>Kobo</b> <span id="kpct-${b.id}">${kPct}</span>%</div>
                     <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="kbar-${b.id}" style="width:${kPct}%"></div></div>
-                    <label class="muted">Total Pages:</label>
+                    <label class="muted">Total Pages</label>
                     <input type="number" min="0" value="${b.koboTotal ?? 0}" data-bktot="${b.id}" style="margin:3px 0 6px;" />
-                    <label class="muted">Progress:</label>
+                    <label class="muted">Progress</label>
                     <input type="number" min="0" value="${b.koboProgress ?? 0}" data-bkprog="${b.id}" style="margin-top:3px;" />
                   </div>
 
                   <div>
-                    <div class="muted"><b>Paperback/Hardcover:</b> <span id="ppct-${b.id}">${pPct}</span>%</div>
+                    <div class="muted"><b>Paperback/Hardcover</b> <span id="ppct-${b.id}">${pPct}</span>%</div>
                     <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="pbar-${b.id}" style="width:${pPct}%"></div></div>
-                    <label class="muted">Total Pages:</label>
+                    <label class="muted">Total Pages</label>
                     <input type="number" min="0" value="${b.paperTotal ?? 0}" data-bptot="${b.id}" style="margin:3px 0 6px;" />
-                    <label class="muted">Progress:</label>
+                    <label class="muted">Progress</label>
                     <input type="number" min="0" value="${b.paperProgress ?? 0}" data-bpprog="${b.id}" style="margin-top:3px;" />
                   </div>
 
                   <div>
-                    <div class="muted"><b>Audiobook:</b> <span id="apct-${b.id}">${aPct}</span>%</div>
+                    <div class="muted"><b>Audiobook</b> <span id="apct-${b.id}">${aPct}</span>%</div>
                     <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="abar-${b.id}" style="width:${aPct}%"></div></div>
-                    <label class="muted">Duration:</label>
+                    <label class="muted">Duration</label>
                     <input type="text" placeholder="00:00:00" value="${b.audioDuration || "00:00:00"}" data-badur="${b.id}" style="margin:3px 0 6px;" />
-                    <label class="muted">Progress:</label>
+                    <label class="muted">Progress</label>
                     <input type="text" placeholder="00:00:00" value="${b.audioProgress || "00:00:00"}" data-baprog="${b.id}" style="margin-top:3px;" />
                   </div>
                 </div>
@@ -1200,9 +1200,9 @@
       document.getElementById("add-book").onclick = () => {
         const title = document.getElementById("book-title").value.trim();
         if (!title) return;
-        const priceVal = document.getElementById("book-price").value;
+        const priceVal = document.getElementById("book-price").value.trim();
         const currVal = document.getElementById("book-currency").value.trim().toUpperCase();
-        const vndVal = document.getElementById("book-vnd").value;
+        const vndVal = document.getElementById("book-vnd").value.trim();
         r.books.unshift({
           id: Date.now(),
           title,
@@ -1212,9 +1212,9 @@
           status: r.tab,
           purchaseDate: document.getElementById("book-pdate").value,
           whereBought: document.getElementById("book-where").value.trim(),
-          price: priceVal !== "" ? Number(priceVal) : "",
+          price: priceVal,
           currency: currVal || "VND",
-          vndAmount: vndVal !== "" ? Number(vndVal) : (currVal === "VND" && priceVal !== "" ? Number(priceVal) : ""),
+          vndAmount: vndVal || (currVal === "VND" ? priceVal : ""),
           koboTotal: 0,
           koboProgress: 0,
           paperTotal: 0,
@@ -1241,18 +1241,17 @@
         root.querySelectorAll(selector).forEach(inp => inp.oninput = () => {
           const b = r.books.find(x => x.id === Number(inp.dataset[Object.keys(inp.dataset)[0]]));
           if (!b) return;
-          if (type === "num") b[field] = inp.value === "" ? "" : Number(inp.value);
-          else if (type === "upper") b[field] = inp.value.trim().toUpperCase();
-          else b[field] = inp.value.trim();
+          if (type === "upper") b[field] = inp.value.trim().toUpperCase();
+          else b[field] = inp.value;
           saveModule("reading");
         });
       };
 
       bindField("[data-bpdate]", "purchaseDate", "str");
       bindField("[data-bwhere]", "whereBought", "str");
-      bindField("[data-bprice]", "price", "num");
+      bindField("[data-bprice]", "price", "str");
       bindField("[data-bcurr]", "currency", "upper");
-      bindField("[data-bvnd]", "vndAmount", "num");
+      bindField("[data-bvnd]", "vndAmount", "str");
 
       const bindPctUpdate = (selector, field, type) => {
         root.querySelectorAll(selector).forEach(inp => inp.oninput = () => {
