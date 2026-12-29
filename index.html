@@ -779,16 +779,18 @@ function linkedGoalsHtml(areaName) {
         <div class="card">
           <h2>Yearly Goal</h2>
           <p class="muted">Spider web overview & 1–10 self-rating for each life area.</p>
-          <div class="grid-2" style="align-items:center; margin-top:10px;">
-            <div class="radar-box" id="yearly-radar-box">${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores)}</div>
-            <div>
-              <h3>Area Scores (out of 10)</h3>
-              <div style="display:flex; flex-direction:column; gap:6px; max-height:420px; overflow-y:auto; padding-right:4px;">
+          <div style="display:grid; grid-template-columns:minmax(0, 1.45fr) minmax(0, 0.95fr); gap:20px; align-items:center; margin-top:10px;" class="yearly-top-grid">
+            <div class="radar-box" id="yearly-radar-box" style="width:100%;">
+              ${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end;">
+              <h3 style="width:100%; text-align:right;">Area Scores (out of 10)</h3>
+              <div style="display:flex; flex-direction:column; gap:6px; max-height:460px; overflow-y:auto; padding-right:4px; width:100%;">
                 ${y.areas.map((area, i) => {
                   const val = Math.max(1, Math.min(10, Number(y.scores[i] ?? 5)));
                   return `
-                    <div style="display:grid; grid-template-columns:minmax(0, 1fr) 76px 42px; gap:6px; align-items:center;">
-                      <span style="font-size:12px; line-height:1.25;"><b>${i + 1}.</b> ${area}</span>
+                    <div style="display:grid; grid-template-columns:max-content 76px 42px; justify-content:end; gap:10px; align-items:center;">
+                      <span style="font-size:12px; line-height:1.25; white-space:nowrap; text-align:left;"><b>${i + 1}.</b> ${area}</span>
                       <input type="range" class="yearly-range" min="1" max="10" step="1" value="${val}" data-yslider="${i}" />
                       <input type="number" min="1" max="10" value="${val}" data-ynum="${i}" style="width:42px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
                     </div>
@@ -838,7 +840,10 @@ function linkedGoalsHtml(areaName) {
 
       const refreshRadar = () => {
         const box = document.getElementById("yearly-radar-box");
-        if (box) box.innerHTML = radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores);
+        if (box) {
+          box.innerHTML = radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores)
+            .replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"');
+        }
       };
 
       root.querySelectorAll("[data-yslider]").forEach(sl => sl.oninput = () => {
