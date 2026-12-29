@@ -1260,22 +1260,17 @@
                 </div>
 
                 ${showDetails ? `
-                 <div style="max-width:260px; margin-bottom:10px;">
-                    <label class="muted">Formats</label>
-                    <details class="multi-dd" style="margin-top:3px;">
-                      <summary><span id="fmt-label-${b.id}">${formats.length ? formats.join(", ") : "Select Formats"}</span> <span>▾</span></summary>
-                      <div class="multi-dd-menu">
-                        <label><input type="checkbox" data-bfmt="${b.id}" value="Audiobook" ${formats.includes("Audiobook") ? "checked" : ""} /> Audiobook</label>
-                        <label><input type="checkbox" data-bfmt="${b.id}" value="Ebook" ${formats.includes("Ebook") ? "checked" : ""} /> Ebook</label>
-                        <label><input type="checkbox" data-bfmt="${b.id}" value="Physical" ${formats.includes("Physical") ? "checked" : ""} /> Physical</label>
-                      </div>
-                    </details>
-                  </div>
-
                   <div class="grid-2" style="margin-bottom:10px;">
                     <div>
-                      <label class="muted">Purchase Date</label>
-                      <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
+                      <label class="muted">Format</label>
+                      <details class="multi-dd" style="margin-top:3px;">
+                        <summary><span id="fmt-label-${b.id}">${formats.length ? formats.join(", ") : "Select Format"}</span> <span>▾</span></summary>
+                        <div class="multi-dd-menu">
+                          <label><input type="checkbox" data-bfmt="${b.id}" value="Audiobook" ${formats.includes("Audiobook") ? "checked" : ""} /> Audiobook</label>
+                          <label><input type="checkbox" data-bfmt="${b.id}" value="Ebook" ${formats.includes("Ebook") ? "checked" : ""} /> Ebook</label>
+                          <label><input type="checkbox" data-bfmt="${b.id}" value="Physical" ${formats.includes("Physical") ? "checked" : ""} /> Physical</label>
+                        </div>
+                      </details>
                     </div>
                     <div>
                       <label class="muted">At Bookstore</label>
@@ -1283,13 +1278,18 @@
                     </div>
                   </div>
 
-                  <div class="grid-2" style="margin-bottom:12px;">
+                  <div class="grid-4" style="margin-bottom:12px;">
                     <div>
-                      <label class="muted">Price & Currency</label>
-                      <div class="row" style="gap:6px; flex-wrap:nowrap; margin-top:3px;">
-                        <input type="text" inputmode="decimal" placeholder="0" value="${b.price ?? ""}" data-bprice="${b.id}" />
-                        <input type="text" placeholder="USD" value="${b.currency || ""}" data-bcurr="${b.id}" style="max-width:92px;" />
-                      </div>
+                      <label class="muted">Purchase Date</label>
+                      <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
+                    </div>
+                    <div>
+                      <label class="muted">Price</label>
+                      <input type="text" inputmode="decimal" placeholder="0" value="${b.price ?? ""}" data-bprice="${b.id}" style="margin-top:3px;" />
+                    </div>
+                    <div>
+                      <label class="muted">Currency</label>
+                      <input type="text" placeholder="USD" value="${b.currency || ""}" data-bcurr="${b.id}" style="margin-top:3px;" />
                     </div>
                     <div>
                       <label class="muted">In VND</label>
