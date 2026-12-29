@@ -11,8 +11,9 @@
   <style>
     :root {
       --bg-grad: linear-gradient(135deg, #F8F2FA 0%, #F3E6F4 52%, #FCEEF3 100%);
-      --glass: rgba(255, 255, 255, 0.7);
-      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass: rgba(255, 244, 249, 0.56);
+      --glass-inner: rgba(246, 214, 232, 0.72);
+      --glass-strong: rgba(255, 250, 253, 0.92);
       --glass-border: rgba(255, 255, 255, 0.92);
       --text-main: #4A3550;
       --text-muted: #7C6382;
@@ -177,13 +178,19 @@
       user-select: none;
     }
     .multi-dd summary::-webkit-details-marker { display: none; }
+    
+    .multi-dd[open] {
+      position: relative;
+      z-index: 120;
+    }
     .multi-dd-menu {
       position: absolute;
       top: calc(100% + 6px);
       left: 0;
       min-width: 210px;
       width: max-content;
-      z-index: 50;
+      z-index: 130;
+      
       background: rgba(255, 250, 253, 0.99);
       border: 1px solid rgba(110, 79, 118, 0.26);
       border-radius: 14px;
@@ -1170,9 +1177,14 @@
       const isReadingTab = r.tab === "reading";
       const filtered = r.books.filter(b => b.status === r.tab);
 
-     <div class="card">
-          <h3>${tabs.find(tb => tb.id === r.tab)?.label || "Reading"} List</h3>
+      root.innerHTML = `
+        <div class="card" style="position:relative; z-index:100;">
+          <h2>Book Tracker</h2>
+          <div class="pill-bar">
+            ${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}
+          </div>
           <div class="grid-4" style="margin-bottom:8px;">
+      
             <input id="book-title" placeholder="Book Title" />
             <input id="book-author" placeholder="Author" />
             <input id="book-series" placeholder="Series (Optional)" />
@@ -1213,7 +1225,7 @@
           </div>
         </div>
 
-        <div class="card">
+       <div class="card" style="position:relative; z-index:1;">
           <h3>${tabs.find(tb => tb.id === r.tab)?.label || "Reading"} List</h3>
           ${filtered.map(b => {
             const kPct = calcPct(b.koboProgress, b.koboTotal);
