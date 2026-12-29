@@ -178,16 +178,13 @@
     }
     .multi-dd summary::-webkit-details-marker { display: none; }
     .multi-dd-menu {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      z-index: 15;
+      position: static;
+      margin-top: 6px;
       background: rgba(255, 250, 253, 0.98);
       border: 1px solid rgba(110, 79, 118, 0.25);
       border-radius: 12px;
       padding: 8px 10px;
-      box-shadow: 0 10px 24px rgba(67, 43, 74, 0.16);
+      box-shadow: 0 6px 16px rgba(67, 43, 74, 0.12);
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -1204,8 +1201,8 @@
           </div>
 
           <div style="max-width:260px;">
-            <details class="multi-dd" id="new-fmt-dd">
-              <summary><span id="new-fmt-label">Formats: Ebook</span> <span>▾</span></summary>
+           <details class="multi-dd" id="new-fmt-dd">
+              <summary><span id="new-fmt-label">Format</span> <span>▾</span></summary>
               <div class="multi-dd-menu">
                 <label><input type="checkbox" id="new-fmt-audio" value="Audiobook" /> Audiobook</label>
                 <label><input type="checkbox" id="new-fmt-ebook" value="Ebook" checked /> Ebook</label>
@@ -1382,7 +1379,7 @@
           .filter(el => el && el.checked)
           .map(el => el.value);
         const lb = document.getElementById("new-fmt-label");
-        if (lb) lb.textContent = picked.length ? `Formats: ${picked.join(", ")}` : "Formats: Select";
+        if (lb) lb.textContent = "Format";
       };
       ["new-fmt-audio", "new-fmt-ebook", "new-fmt-physical"].forEach(id => {
         const el = document.getElementById(id);
