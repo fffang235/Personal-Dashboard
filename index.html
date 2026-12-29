@@ -1244,17 +1244,17 @@
                     <span class="muted">— ${b.author || "Unknown"}</span>
                     ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
                   </div>
-                  <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-                    <select data-bstatus="${b.id}" style="min-width:136px;">
+                  <div style="display:inline-flex; flex-direction:column; align-items:stretch; gap:6px; width:max-content; min-width:136px;">
+                    <select data-bstatus="${b.id}" style="width:100%;">
                       <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
                       <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
                       <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
                       <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
                       <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
                     </select>
-                    <div class="row" style="gap:6px; flex-wrap:nowrap;">
-                      ${!isReadingTab ? `<button class="btn small" data-bedit="${b.id}">${isEditing ? "Done" : "Edit"}</button>` : ""}
-                      <button class="btn small danger" data-bdel="${b.id}">Delete</button>
+                    <div style="display:grid; grid-template-columns:${!isReadingTab ? "repeat(2, minmax(0, 1fr))" : "1fr"}; gap:6px; width:100%;">
+                      ${!isReadingTab ? `<button class="btn small" data-bedit="${b.id}" style="width:100%;">${isEditing ? "Done" : "Edit"}</button>` : ""}
+                      <button class="btn small danger" data-bdel="${b.id}" style="width:100%;">Delete</button>
                     </div>
                   </div>
                 </div>
