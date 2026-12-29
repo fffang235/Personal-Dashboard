@@ -82,16 +82,27 @@
 
     .main { padding: 24px; max-width: 1200px; width: 100%; margin: 0 auto; min-width: 0; }
 
-    .card {
+   .card {
       background: var(--glass);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--glass-border);
+      border: 1px solid rgba(110, 79, 118, 0.16);
       border-radius: var(--radius);
       padding: 20px;
-      box-shadow: 0 10px 30px rgba(74, 53, 80, 0.06);
+      box-shadow:
+        0 10px 24px rgba(67, 43, 74, 0.12),
+        0 2px 6px rgba(67, 43, 74, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
       margin-bottom: 16px;
       overflow-wrap: anywhere;
+    }
+
+    .card-inner {
+      background: var(--glass-inner);
+      border: 1px solid rgba(110, 79, 118, 0.22);
+      box-shadow:
+        0 6px 16px rgba(67, 43, 74, 0.11),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
     }
 
     h2 { margin: 0 0 6px; font-size: 22px; }
@@ -123,16 +134,28 @@
     .flag-btn.grey.active { background: #6f6a75; color: #fff; border-color: transparent; }
     .flag-btn.red.active { background: #b84a62; color: #fff; border-color: transparent; }
 
-    input, select, textarea {
+   input, select, textarea {
       width: 100%;
       padding: 9px 12px;
       border-radius: 12px;
-      border: 1px solid rgba(124, 99, 130, 0.25);
-      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(110, 79, 118, 0.28);
+      background: rgba(255, 250, 253, 0.9);
       color: var(--text-main);
       font-family: inherit;
       font-size: 13px;
+      box-shadow:
+        inset 0 2px 4px rgba(67, 43, 74, 0.11),
+        0 1px 0 rgba(255, 255, 255, 0.75);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(180, 108, 198, 0.7);
+      box-shadow:
+        inset 0 1px 3px rgba(67, 43, 74, 0.08),
+        0 0 0 3px rgba(201, 154, 216, 0.25);
+    }
+    
     textarea { min-height: 92px; resize: vertical; }
 
     .pill-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -148,7 +171,15 @@
     }
     .pill.active { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; border-color: transparent; }
 
-    .progress-track { height: 9px; border-radius: 999px; background: rgba(124, 99, 130, 0.14); overflow: hidden; margin-top: 6px; }
+    .progress-track {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(110, 79, 118, 0.16);
+      box-shadow: inset 0 1px 3px rgba(67, 43, 74, 0.18);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    
     .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); border-radius: 999px; }
 
     .list-item {
