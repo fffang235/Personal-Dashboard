@@ -281,6 +281,29 @@
 
     .thumb { width: 100%; max-height: 190px; object-fit: cover; border-radius: 12px; margin-top: 8px; }
     .radar-box { display: flex; justify-content: center; align-items: center; }
+    .overview-slider-wrap {
+      width: 100%;
+      max-width: 240px;
+      padding: 4px 8px;
+      border-radius: 10px;
+      background: rgba(255, 250, 253, 0.72);
+      border: 1px solid rgba(110, 79, 118, 0.16);
+      margin-top: 4px;
+    }
+    .overview-slider-wrap input[type="range"] {
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      height: 16px;
+      accent-color: #B86CC9;
+    }
+    .overview-slider-wrap input[type="range"]:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
     .bottom-nav { display: none; }
 
     @media (max-width: 900px) {
@@ -327,7 +350,7 @@
 
   <script>
     const NAV_ITEMS = [
-      { id: "radar", label: "Main Radar" },
+      { id: "radar", label: "Overview" },
       { id: "yearly", label: "Yearly Goal" },
       { id: "todo", label: "TO DO LIST" },
       { id: "physical", label: "Physical Health" },
@@ -662,6 +685,25 @@
           state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
         }
       }
+
+      const yearlyAreas = state.yearly?.areas || DEFAULTS.yearly.areas;
+      const savedRadar = state.radar || structuredClone(DEFAULTS.radar);
+      const extraAxes = (savedRadar.axes || []).filter(ax => !yearlyAreas.includes(ax));
+      const mergedAxes = [...yearlyAreas, ...extraAxes];
+      const alignScores = (arr, fallbackVal) => mergedAxes.map((ax, i) => {
+        const oldIdx = (savedRadar.axes || []).indexOf(ax);
+        if (oldIdx >= 0 && typeof arr?.[oldIdx] === "number") return arr[oldIdx];
+        if (typeof arr?.[i] === "number") return arr[i];
+        return fallbackVal;
+      });
+      state.radar = {
+        ...structuredClone(DEFAULTS.radar),
+        ...savedRadar,
+        axes: mergedAxes,
+        current: alignScores(savedRadar.current, 7),
+        previous: alignScores(savedRadar.previous, 6),
+        isEditing: Boolean(savedRadar.isEditing)
+      };
     }
     function renderNav() {
       const html = NAV_ITEMS.map(item =>
@@ -747,51 +789,100 @@ function linkedGoalsHtml(areaName) {
       (map[activeTab] || renderRadar)(root);
     }
 
-    function renderRadar(root) {
+   function renderRadar(root) {
       const r = state.radar;
+      const yearlyAreas = state.yearly?.areas || DEFAULTS.yearly.areas;
+      const extraAxes = (r.axes || []).filter(ax => !yearlyAreas.includes(ax));
+      r.axes = [...yearlyAreas, ...extraAxes];
+      while (r.current.length < r.axes.length) r.current.push(7);
+      while (r.previous.length < r.axes.length) r.previous.push(6);
+
       const ranges = ["1W", "2W", "3W", "4W", "1M", "2M", "3M", "6M", "1Y", "2Y", "All Time"];
+      const isEditing = Boolean(r.isEditing);
+      const dis = isEditing ? "" : "disabled";
+
       root.innerHTML = `
         <div class="card">
-          <h2>Main Radar</h2>
-          <p class="muted">Life balance spider web — adjust sliders (1–10) and compare with previous period.</p>
-          <div class="pill-bar">
-            ${ranges.map(rg => `<button class="pill ${r.range === rg ? "active" : ""}" data-range="${rg}">${rg}</button>`).join("")}
-            <button class="pill ${r.comparePrev ? "active" : ""}" id="toggle-prev">Compare Previous</button>
+          <div class="row" style="justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div>
+              <h2 style="margin:0 0 4px;">Overview</h2>
+              <p class="muted" style="margin:0;">13 yearly areas spider web — click Edit to adjust scores or add an axis.</p>
+            </div>
+            <div class="row" style="gap:8px;">
+              <select id="radar-range-select" style="width:auto; min-width:118px; padding:7px 10px;">
+                ${ranges.map(rg => `<option value="${rg}" ${r.range === rg ? "selected" : ""}>${rg}</option>`).join("")}
+              </select>
+              <button class="pill ${r.comparePrev ? "active" : ""}" id="toggle-prev">Compare Previous</button>
+              <button class="btn primary small" id="radar-edit-btn">${isEditing ? "Done" : "Edit"}</button>
+            </div>
           </div>
-          <div class="grid-2">
-            <div class="radar-box">${radarSvg(r.axes, r.current, r.comparePrev ? r.previous : null)}</div>
+
+          <div class="grid-2" style="margin-top:14px; align-items:start;">
+            <div class="radar-box">${radarSvg(r.axes.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), r.current, r.comparePrev ? r.previous : null)}</div>
             <div>
               ${r.axes.map((ax, i) => `
-                <div style="margin-bottom:10px;">
-                  <div class="row" style="justify-content:space-between;">
-                    <strong>${ax}</strong>
-                    <span class="muted">Current: ${r.current[i]} | Previous: ${r.previous[i]}</span>
+                <div style="margin-bottom:8px;">
+                  <div class="row" style="justify-content:space-between; gap:8px;">
+                    <strong>${i + 1}. ${ax}</strong>
+                    <span class="muted" data-rmeta="${i}">Current: ${r.current[i]} | Previous: ${r.previous[i]}</span>
                   </div>
-                  <input type="range" min="1" max="10" value="${r.current[i]}" data-idx="${i}" class="radar-slider" />
+                  <div class="overview-slider-wrap">
+                    <input type="range" min="1" max="10" value="${r.current[i]}" data-idx="${i}" class="radar-slider" ${dis} />
+                  </div>
                 </div>
               `).join("")}
               <div class="row" style="margin-top:12px;">
-                <input id="new-axis" placeholder="Add new axis..." style="max-width:220px;" />
-                <button class="btn" id="add-axis">+ Add Axis</button>
-                <button class="btn primary" id="save-radar">Save Radar</button>
+                <input id="new-axis" placeholder="Add new axis..." style="max-width:220px;" ${dis} />
+                <button class="btn small" id="add-axis" ${dis}>+ Add Axis</button>
               </div>
             </div>
           </div>
         </div>
       `;
-      root.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { r.range = b.dataset.range; saveModule("radar"); renderRadar(root); });
-      document.getElementById("toggle-prev").onclick = () => { r.comparePrev = !r.comparePrev; renderRadar(root); };
-      root.querySelectorAll(".radar-slider").forEach(sl => sl.oninput = () => {
-        r.current[Number(sl.dataset.idx)] = Number(sl.value);
-        root.querySelector(".radar-box").innerHTML = radarSvg(r.axes, r.current, r.comparePrev ? r.previous : null);
-      });
-      document.getElementById("add-axis").onclick = () => {
-        const val = document.getElementById("new-axis").value.trim();
-        if (!val) return;
-        r.axes.push(val); r.current.push(5); r.previous.push(5);
-        saveModule("radar"); renderRadar(root);
+
+      document.getElementById("radar-range-select").onchange = e => {
+        r.range = e.target.value;
+        saveModule("radar");
+        renderRadar(root);
       };
-      document.getElementById("save-radar").onclick = () => saveModule("radar");
+
+      document.getElementById("toggle-prev").onclick = () => {
+        r.comparePrev = !r.comparePrev;
+        saveModule("radar");
+        renderRadar(root);
+      };
+
+      document.getElementById("radar-edit-btn").onclick = () => {
+        r.isEditing = !r.isEditing;
+        if (!r.isEditing) saveModule("radar");
+        renderRadar(root);
+      };
+
+      root.querySelectorAll(".radar-slider").forEach(sl => sl.oninput = () => {
+        if (!r.isEditing) return;
+        const idx = Number(sl.dataset.idx);
+        const val = Number(sl.value);
+        r.current[idx] = val;
+        const meta = root.querySelector(`[data-rmeta="${idx}"]`);
+        if (meta) meta.textContent = `Current: ${val} | Previous: ${r.previous[idx]}`;
+        root.querySelector(".radar-box").innerHTML = radarSvg(
+          r.axes.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`),
+          r.current,
+          r.comparePrev ? r.previous : null
+        );
+      });
+
+      document.getElementById("add-axis").onclick = () => {
+        if (!r.isEditing) return;
+        const inp = document.getElementById("new-axis");
+        const val = inp.value.trim();
+        if (!val) return;
+        r.axes.push(val);
+        r.current.push(5);
+        r.previous.push(5);
+        saveModule("radar");
+        renderRadar(root);
+      };
     }
 
     function renderYearly(root) {
