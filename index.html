@@ -847,12 +847,12 @@ function linkedGoalsHtml(areaName) {
               </div>
             </div>
 
-           <div class="row" style="grid-column:1 / -1; justify-content:center; gap:8px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
-              <button class="btn primary small" id="y-edit-scores">${isEditing ? "Done" : "Edit"}</button>
-              <select id="y-year-select" style="width:auto; min-width:86px; padding:6px 10px; border:0; background:linear-gradient(135deg, var(--accent-1), var(--accent-2)); color:#fff; font-weight:600; box-shadow:none;">
+          <div style="grid-column:1 / -1; display:grid; grid-template-columns:repeat(3, minmax(120px, 190px)); justify-content:center; gap:10px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
+              <button class="btn primary" id="y-edit-scores" style="height:36px; padding:0 14px; font-size:13px; line-height:1; display:flex; align-items:center; justify-content:center; width:100%;">${isEditing ? "Done" : "Edit"}</button>
+              <select id="y-year-select" style="height:36px; padding:0 12px; font-size:13px; line-height:1; text-align:center; text-align-last:center; border:0; border-radius:12px; background:linear-gradient(135deg, var(--accent-1), var(--accent-2)); color:#fff; font-weight:600; box-shadow:none; width:100%; cursor:pointer;">
                 ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""} style="color:#4A3550; background:#fff;">${yr}</option>`).join("")}
               </select>
-              <button class="btn primary small" id="y-add-year">+ Year</button>
+              <button class="btn primary" id="y-add-year" style="height:36px; padding:0 14px; font-size:13px; line-height:1; display:flex; align-items:center; justify-content:center; width:100%;">+ Year</button>
             </div>
           </div>
         </div>
