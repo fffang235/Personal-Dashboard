@@ -475,6 +475,7 @@
             series: "Howl's Moving Castle",
             track: "1",
             status: "reading",
+            format: "Ebook",
             purchaseDate: "",
             whereBought: "",
             price: "",
@@ -1113,6 +1114,7 @@
         { id: "dnf", label: "DNF" }
       ];
       if (!tabs.some(tb => tb.id === r.tab)) r.tab = "reading";
+      const isReadingTab = r.tab === "reading";
       const filtered = r.books.filter(b => b.status === r.tab);
 
       root.innerHTML = `
@@ -1126,14 +1128,22 @@
             <input id="book-title" placeholder="Book title" />
             <input id="book-author" placeholder="Author" />
             <input id="book-series" placeholder="Series (optional)" />
-            <input id="book-track" placeholder="Track #" />
+            <div class="row" style="gap:6px; flex-wrap:nowrap;">
+              <input id="book-track" placeholder="Track #" style="max-width:92px;" />
+              <select id="book-format" title="Physical or Ebook">
+                <option value="Ebook">Ebook</option>
+                <option value="Physical">Physical</option>
+                <option value="Both">Both</option>
+                <option value="Audiobook">Audiobook</option>
+              </select>
+            </div>
           </div>
           <div class="grid-4" style="margin-bottom:14px;">
             <input id="book-pdate" type="date" title="Purchase Date" />
             <input id="book-where" placeholder="at Bookstore (e.g. Kobo, Fahasa)" />
             <div class="row" style="gap:6px; flex-wrap:nowrap;">
               <input id="book-price" type="text" inputmode="decimal" placeholder="Price" />
-              <input id="book-currency" type="text" placeholder="Currency" value="VND" style="max-width:105px;" />
+              <input id="book-currency" type="text" placeholder="Currency" value="VND" style="max-width:90px;" />
             </div>
             <div class="row" style="gap:6px; flex-wrap:nowrap;">
               <input id="book-vnd" type="text" inputmode="numeric" placeholder="in VND" />
@@ -1146,12 +1156,14 @@
             const pPct = calcPct(b.paperProgress, b.paperTotal);
             const aPct = calcPct(hmsToSeconds(b.audioProgress), hmsToSeconds(b.audioDuration));
             const cleanTrack = (b.track || "").replace(/^#/, "");
+            const fmt = b.format || "Ebook";
             return `
-              <div class="card" style="background:rgba(255,255,255,0.68); margin-bottom:12px;">
-                <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <div class="card card-inner" style="margin-bottom:12px;">
+                <div class="row" style="justify-content:space-between; margin-bottom:${isReadingTab ? "8px" : "0"};">
                   <div>
                     <b>${b.title}</b>
                     <span class="muted">— ${b.author || "Unknown"}</span>
+                    ${!isReadingTab ? `<span class="pill" style="margin-left:6px;">${fmt}</span>` : ""}
                     ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
                   </div>
                   <div class="row">
@@ -1166,56 +1178,68 @@
                   </div>
                 </div>
 
-                <div class="grid-4" style="margin-bottom:10px;">
-                  <div>
-                    <label class="muted">Purchase Date</label>
-                    <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
-                  </div>
-                  <div>
-                    <label class="muted">at Bookstore</label>
-                    <input type="text" placeholder="Store / platform" value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" />
-                  </div>
-                  <div>
-                    <label class="muted">Price & Currency</label>
-                    <div class="row" style="gap:6px; flex-wrap:nowrap; margin-top:3px;">
-                      <input type="text" inputmode="decimal" placeholder="0" value="${b.price ?? ""}" data-bprice="${b.id}" />
-                      <input type="text" placeholder="USD" value="${b.currency || ""}" data-bcurr="${b.id}" style="max-width:86px;" />
+                ${isReadingTab ? `
+                  <div class="grid-4" style="margin-bottom:10px;">
+                    <div>
+                      <label class="muted">Physical or Ebook</label>
+                      <select data-bformat="${b.id}" style="margin-top:3px;">
+                        <option value="Ebook" ${fmt === "Ebook" ? "selected" : ""}>Ebook</option>
+                        <option value="Physical" ${fmt === "Physical" ? "selected" : ""}>Physical</option>
+                        <option value="Both" ${fmt === "Both" ? "selected" : ""}>Both</option>
+                        <option value="Audiobook" ${fmt === "Audiobook" ? "selected" : ""}>Audiobook</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="muted">Purchase Date</label>
+                      <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
+                    </div>
+                    <div>
+                      <label class="muted">at Bookstore</label>
+                      <input type="text" placeholder="Store / platform" value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" />
+                    </div>
+                    <div>
+                      <label class="muted">Price & Currency</label>
+                      <div class="row" style="gap:6px; flex-wrap:nowrap; margin-top:3px;">
+                        <input type="text" inputmode="decimal" placeholder="0" value="${b.price ?? ""}" data-bprice="${b.id}" />
+                        <input type="text" placeholder="USD" value="${b.currency || ""}" data-bcurr="${b.id}" style="max-width:80px;" />
+                      </div>
                     </div>
                   </div>
-                  <div>
+
+                  <div style="max-width:260px; margin-bottom:10px;">
                     <label class="muted">in VND</label>
                     <input type="text" inputmode="numeric" placeholder="0" value="${b.vndAmount ?? ""}" data-bvnd="${b.id}" style="margin-top:3px;" />
                   </div>
-                </div>
 
-                <div class="grid-3" style="margin-top:10px;">
-                  <div>
-                    <div class="muted"><b>Kobo</b> <span id="kpct-${b.id}">${kPct}</span>%</div>
-                    <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="kbar-${b.id}" style="width:${kPct}%"></div></div>
-                    <label class="muted">Total Pages</label>
-                    <input type="number" min="0" value="${b.koboTotal ?? 0}" data-bktot="${b.id}" style="margin:3px 0 6px;" />
-                    <label class="muted">Progress</label>
-                    <input type="number" min="0" value="${b.koboProgress ?? 0}" data-bkprog="${b.id}" style="margin-top:3px;" />
-                  </div>
+                  <div class="grid-3" style="margin-top:10px;">
+                    <div>
+                      <div class="muted"><b>Kobo</b> <span id="kpct-${b.id}">${kPct}</span>%</div>
+                      <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="kbar-${b.id}" style="width:${kPct}%"></div></div>
+                      <label class="muted">Total Pages</label>
+                      <input type="number" min="0" value="${b.koboTotal ?? 0}" data-bktot="${b.id}" style="margin:3px 0 6px;" />
+                      <label class="muted">Progress</label>
+                      <input type="number" min="0" value="${b.koboProgress ?? 0}" data-bkprog="${b.id}" style="margin-top:3px;" />
+                    </div>
 
-                  <div>
-                    <div class="muted"><b>Paperback/Hardcover</b> <span id="ppct-${b.id}">${pPct}</span>%</div>
-                    <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="pbar-${b.id}" style="width:${pPct}%"></div></div>
-                    <label class="muted">Total Pages</label>
-                    <input type="number" min="0" value="${b.paperTotal ?? 0}" data-bptot="${b.id}" style="margin:3px 0 6px;" />
-                    <label class="muted">Progress</label>
-                    <input type="number" min="0" value="${b.paperProgress ?? 0}" data-bpprog="${b.id}" style="margin-top:3px;" />
-                  </div>
+                    <div>
+                      <div class="muted"><b>Paperback/Hardcover</b> <span id="ppct-${b.id}">${pPct}</span>%</div>
+                      <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="pbar-${b.id}" style="width:${pPct}%"></div></div>
+                      <label class="muted">Total Pages</label>
+                      <input type="number" min="0" value="${b.paperTotal ?? 0}" data-bptot="${b.id}" style="margin:3px 0 6px;" />
+                      <label class="muted">Progress</label>
+                      <input type="number" min="0" value="${b.paperProgress ?? 0}" data-bpprog="${b.id}" style="margin-top:3px;" />
+                    </div>
 
-                  <div>
-                    <div class="muted"><b>Audiobook</b> <span id="apct-${b.id}">${aPct}</span>%</div>
-                    <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="abar-${b.id}" style="width:${aPct}%"></div></div>
-                    <label class="muted">Duration</label>
-                    <input type="text" placeholder="00:00:00" value="${b.audioDuration || "00:00:00"}" data-badur="${b.id}" style="margin:3px 0 6px;" />
-                    <label class="muted">Progress</label>
-                    <input type="text" placeholder="00:00:00" value="${b.audioProgress || "00:00:00"}" data-baprog="${b.id}" style="margin-top:3px;" />
+                    <div>
+                      <div class="muted"><b>Audiobook</b> <span id="apct-${b.id}">${aPct}</span>%</div>
+                      <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="abar-${b.id}" style="width:${aPct}%"></div></div>
+                      <label class="muted">Duration</label>
+                      <input type="text" placeholder="00:00:00" value="${b.audioDuration || "00:00:00"}" data-badur="${b.id}" style="margin:3px 0 6px;" />
+                      <label class="muted">Progress</label>
+                      <input type="text" placeholder="00:00:00" value="${b.audioProgress || "00:00:00"}" data-baprog="${b.id}" style="margin-top:3px;" />
+                    </div>
                   </div>
-                </div>
+                ` : ""}
               </div>
             `;
           }).join("") || `<p class="muted">No books in this tab.</p>`}
@@ -1240,6 +1264,7 @@
           author: document.getElementById("book-author").value.trim(),
           series: document.getElementById("book-series").value.trim(),
           track: document.getElementById("book-track").value.trim().replace(/^#/, ""),
+          format: document.getElementById("book-format").value,
           status: r.tab,
           purchaseDate: document.getElementById("book-pdate").value,
           whereBought: document.getElementById("book-where").value.trim(),
@@ -1260,6 +1285,11 @@
       root.querySelectorAll("[data-bstatus]").forEach(sel => sel.onchange = () => {
         const b = r.books.find(x => x.id === Number(sel.dataset.bstatus));
         if (b) { b.status = sel.value; saveModule("reading"); renderReading(root); }
+      });
+
+      root.querySelectorAll("[data-bformat]").forEach(sel => sel.onchange = () => {
+        const b = r.books.find(x => x.id === Number(sel.dataset.bformat));
+        if (b) { b.format = sel.value; saveModule("reading"); }
       });
 
       root.querySelectorAll("[data-bdel]").forEach(btn => btn.onclick = () => {
