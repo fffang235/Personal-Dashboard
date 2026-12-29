@@ -848,12 +848,11 @@ function linkedGoalsHtml(areaName) {
             </div>
 
            <div class="row" style="grid-column:1 / -1; justify-content:center; gap:8px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
-              <button class="btn primary small" id="y-save-scores">Save Scores</button>
-              <button class="btn small" id="y-edit-scores">${isEditing ? "Done" : "Edit"}</button>
-              <select id="y-year-select" style="width:auto; min-width:86px; padding:6px 10px;">
-                ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""}>${yr}</option>`).join("")}
+              <button class="btn primary small" id="y-edit-scores">${isEditing ? "Done" : "Edit"}</button>
+              <select id="y-year-select" style="width:auto; min-width:86px; padding:6px 10px; border:0; background:linear-gradient(135deg, var(--accent-1), var(--accent-2)); color:#fff; font-weight:600; box-shadow:none;">
+                ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""} style="color:#4A3550; background:#fff;">${yr}</option>`).join("")}
               </select>
-              <button class="btn small" id="y-add-year">+ Year</button>
+              <button class="btn primary small" id="y-add-year">+ Year</button>
             </div>
           </div>
         </div>
@@ -936,7 +935,6 @@ function linkedGoalsHtml(areaName) {
         if (typeof fitYearlyLabels === "function") fitYearlyLabels(root);
       });
 
-      document.getElementById("y-save-scores").onclick = () => saveModule("yearly");
 
       root.querySelectorAll("[data-yarea]").forEach(btn => btn.onclick = () => {
         y.activeAreaTab = btn.dataset.yarea;
