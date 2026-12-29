@@ -176,6 +176,14 @@
       outline: none;
       box-shadow: none;
     }
+    .yearly-score-label {
+      font-size: 12px;
+      line-height: 1.25;
+      white-space: nowrap;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     
     textarea { min-height: 92px; resize: vertical; }
 
@@ -783,14 +791,16 @@ function linkedGoalsHtml(areaName) {
             <div class="radar-box" id="yearly-radar-box" style="width:100%;">
               ${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
             </div>
-            <div style="display:flex; flex-direction:column; align-items:flex-end;">
-              <h3 style="width:100%; text-align:right;">Area Scores (out of 10)</h3>
-              <div style="display:flex; flex-direction:column; gap:6px; max-height:460px; overflow-y:auto; padding-right:4px; width:100%;">
+            <div style="display:flex; flex-direction:column; align-items:flex-start; width:100%; min-width:0;">
+              <h3 style="width:100%; text-align:left;">Area Scores (out of 10)</h3>
+              <div id="yearly-scores-list" style="display:flex; flex-direction:column; gap:6px; width:100%;">
                 ${y.areas.map((area, i) => {
                   const val = Math.max(1, Math.min(10, Number(y.scores[i] ?? 5)));
+                  const text = `${i + 1}. ${area}`;
+                  const fontSize = text.length > 22 ? 10.5 : text.length > 18 ? 11 : 12;
                   return `
-                    <div style="display:grid; grid-template-columns:max-content 76px 42px; justify-content:end; gap:10px; align-items:center;">
-                      <span style="font-size:12px; line-height:1.25; white-space:nowrap; text-align:left;"><b>${i + 1}.</b> ${area}</span>
+                    <div style="display:grid; grid-template-columns:minmax(0, 1fr) 76px 42px; gap:10px; align-items:center;">
+                      <span class="yearly-score-label" data-ylabel="${i}" style="font-size:${fontSize}px;"><b>${i + 1}.</b> ${area}</span>
                       <input type="range" class="yearly-range" min="1" max="10" step="1" value="${val}" data-yslider="${i}" />
                       <input type="number" min="1" max="10" value="${val}" data-ynum="${i}" style="width:42px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
                     </div>
@@ -862,6 +872,7 @@ function linkedGoalsHtml(areaName) {
         const sl = root.querySelector(`[data-yslider="${idx}"]`);
         if (sl) sl.value = val;
         refreshRadar();
+        if (typeof fitYearlyLabels === "function") fitYearlyLabels(root);
       });
 
       document.getElementById("y-save-scores").onclick = () => saveModule("yearly");
