@@ -1471,6 +1471,15 @@
       bindAddComma("book-price", true);
       bindAddComma("book-vnd", false);
 
+      bindField("[data-btitle]", "title", "str");
+      bindField("[data-bauthor]", "author", "str");
+      bindField("[data-bseries]", "series", "str");
+      root.querySelectorAll("[data-btrack]").forEach(inp => inp.oninput = () => {
+        const b = r.books.find(x => x.id === Number(inp.dataset.btrack));
+        if (!b) return;
+        b.track = inp.value.trim().replace(/^#/, "");
+        saveModule("reading");
+      });
       bindField("[data-bpdate]", "purchaseDate", "str");
       bindField("[data-bwhere]", "whereBought", "str");
       bindCommaField("[data-bprice]", "price", true);
