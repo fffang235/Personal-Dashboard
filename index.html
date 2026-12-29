@@ -176,13 +176,42 @@
       outline: none;
       box-shadow: none;
     }
-    .yearly-score-label {
+   .yearly-score-label {
       font-size: 12px;
       line-height: 1.25;
       white-space: nowrap;
       text-align: left;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .binder-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 0 10px;
+      margin-bottom: -1px;
+      position: relative;
+      z-index: 2;
+    }
+    .binder-tab {
+      border: 1px solid rgba(110, 79, 118, 0.22);
+      border-bottom: 0;
+      background: rgba(246, 214, 232, 0.72);
+      color: var(--text-main);
+      padding: 7px 16px 8px;
+      border-radius: 14px 14px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .binder-tab:nth-child(2) { background: rgba(216, 236, 222, 0.85); }
+    .binder-tab.active {
+      background: var(--glass-strong);
+      transform: translateY(-2px);
+      padding-bottom: 10px;
+      border-color: rgba(110, 79, 118, 0.28);
     }
     
     textarea { min-height: 92px; resize: vertical; }
@@ -327,7 +356,6 @@
 
   <script>
     const NAV_ITEMS = [
-      { id: "radar", label: "Main Radar" },
       { id: "yearly", label: "Yearly Goal" },
       { id: "todo", label: "TO DO LIST" },
       { id: "physical", label: "Physical Health" },
@@ -813,49 +841,62 @@ function linkedGoalsHtml(areaName) {
           ? "Experiences & Joy"
           : activeArea;
       const areaGoals = yrData.goals.filter(g => g.area === activeArea);
+      const mode = y.viewMode || "yearly";
 
       root.innerHTML = `
-        <div class="card">
-          <div style="display:grid; grid-template-columns:minmax(0, 1.45fr) minmax(0, 0.95fr); gap:20px; align-items:start;" class="yearly-top-grid">
-            <div style="display:flex; flex-direction:column; width:100%; min-width:0;">
-              <div>
-                <h2>Yearly Goal — ${y.activeYear}</h2>
-                <p class="muted" style="margin:0;">Spider web overview & 1–10 self-rating for ${y.activeYear}.</p>
-              </div>
-              <div class="radar-box" id="yearly-radar-box" style="width:100%; margin-top:10px;">
-                ${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), yrData.scores).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
-              </div>
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:nowrap; overflow-x:auto; margin-top:12px; padding-bottom:2px;">
-                <button class="btn primary" id="y-save-scores" style="flex:0 0 auto;">Save Scores</button>
-                <select id="y-year-select" style="width:auto; min-width:96px; flex:0 0 auto;">
-                  ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""}>${yr}</option>`).join("")}
-                </select>
-                <select id="y-history-select" style="width:auto; min-width:152px; flex:0 0 auto;">
-                  <option value="">View past year...</option>
-                  ${yearList.map(yr => `<option value="${yr}">${yr} (${yr === y.activeYear ? "Current" : "Archive"})</option>`).join("")}
-                </select>
-                <button class="btn small" id="y-add-year" style="flex:0 0 auto;">+ Year</button>
-              </div>
+        <div class="binder-tabs" role="tablist">
+          <button class="binder-tab ${mode === "yearly" ? "active" : ""}" data-ymode="yearly">Yearly Balance</button>
+          <button class="binder-tab ${mode === "radar" ? "active" : ""}" data-ymode="radar">Life Overview</button>
+        </div>
+        <div class="card" style="border-top-left-radius:12px;">
+          ${mode === "radar" ? `
+            <div>
+              <h2>Yearly Goal — ${y.activeYear}</h2>
+              <p class="muted" style="margin:0;">Compare current life balance against previous period.</p>
             </div>
+            <div id="y-radar-mount" style="margin-top:12px;"></div>
+          ` : `
+            <div style="display:grid; grid-template-columns:minmax(0, 1.45fr) minmax(0, 0.95fr); gap:20px; align-items:start;" class="yearly-top-grid">
+              <div style="display:flex; flex-direction:column; width:100%; min-width:0;">
+                <div>
+                  <h2>Yearly Goal — ${y.activeYear}</h2>
+                  <p class="muted" style="margin:0;">Spider web overview & 1–10 self-rating for ${y.activeYear}.</p>
+                </div>
+                <div class="radar-box" id="yearly-radar-box" style="width:100%; margin-top:10px;">
+                  ${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), yrData.scores).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:nowrap; overflow-x:auto; margin-top:12px; padding-bottom:2px;">
+                  <button class="btn primary" id="y-save-scores" style="flex:0 0 auto;">Save Scores</button>
+                  <select id="y-year-select" style="width:auto; min-width:96px; flex:0 0 auto;">
+                    ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""}>${yr}</option>`).join("")}
+                  </select>
+                  <select id="y-history-select" style="width:auto; min-width:152px; flex:0 0 auto;">
+                    <option value="">View past year...</option>
+                    ${yearList.map(yr => `<option value="${yr}">${yr} (${yr === y.activeYear ? "Current" : "Archive"})</option>`).join("")}
+                  </select>
+                  <button class="btn small" id="y-add-year" style="flex:0 0 auto;">+ Year</button>
+                </div>
+              </div>
 
-            <div style="display:flex; flex-direction:column; align-items:flex-start; width:100%; min-width:0;">
-              <h3 style="width:100%; text-align:left;">Area Scores (${y.activeYear} · out of 10)</h3>
-              <div id="yearly-scores-list" style="display:flex; flex-direction:column; gap:6px; width:100%;">
-                ${y.areas.map((area, i) => {
-                  const val = Math.max(1, Math.min(10, Number(yrData.scores[i] ?? 5)));
-                  const text = `${i + 1}. ${area}`;
-                  const fontSize = text.length > 22 ? 10.5 : text.length > 18 ? 11 : 12;
-                  return `
-                    <div style="display:grid; grid-template-columns:minmax(0, 1fr) 76px 42px; gap:10px; align-items:center;">
-                      <span class="yearly-score-label" data-ylabel="${i}" style="font-size:${fontSize}px;"><b>${i + 1}.</b> ${area}</span>
-                      <input type="range" class="yearly-range" min="1" max="10" step="1" value="${val}" data-yslider="${i}" />
-                      <input type="number" min="1" max="10" value="${val}" data-ynum="${i}" style="width:42px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
-                    </div>
-                  `;
-                }).join("")}
+              <div style="display:flex; flex-direction:column; align-items:flex-start; width:100%; min-width:0;">
+                <h3 style="width:100%; text-align:left;">Area Scores (${y.activeYear} · out of 10)</h3>
+                <div id="yearly-scores-list" style="display:flex; flex-direction:column; gap:6px; width:100%;">
+                  ${y.areas.map((area, i) => {
+                    const val = Math.max(1, Math.min(10, Number(yrData.scores[i] ?? 5)));
+                    const text = `${i + 1}. ${area}`;
+                    const fontSize = text.length > 22 ? 10.5 : text.length > 18 ? 11 : 12;
+                    return `
+                      <div style="display:grid; grid-template-columns:minmax(0, 1fr) 76px 42px; gap:10px; align-items:center;">
+                        <span class="yearly-score-label" data-ylabel="${i}" style="font-size:${fontSize}px;"><b>${i + 1}.</b> ${area}</span>
+                        <input type="range" class="yearly-range" min="1" max="10" step="1" value="${val}" data-yslider="${i}" />
+                        <input type="number" min="1" max="10" value="${val}" data-ynum="${i}" style="width:42px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
               </div>
             </div>
-          </div>
+          `}
         </div>
 
         <div class="card">
@@ -877,6 +918,22 @@ function linkedGoalsHtml(areaName) {
           `).join("") || `<p class="muted">No goals in ${displayLabel} for ${y.activeYear} yet.</p>`}
         </div>
       `;
+
+      root.querySelectorAll("[data-ymode]").forEach(btn => btn.onclick = () => {
+        y.viewMode = btn.dataset.ymode;
+        saveModule("yearly");
+        renderYearly(root);
+      });
+
+      if (mode === "radar") {
+        const mount = document.getElementById("y-radar-mount");
+        if (mount) {
+          const holder = document.createElement("div");
+          renderRadar(holder);
+          mount.appendChild(holder.firstElementChild || holder);
+        }
+      }
+
       const refreshRadar = () => {
         const box = document.getElementById("yearly-radar-box");
         if (box) {
@@ -884,6 +941,17 @@ function linkedGoalsHtml(areaName) {
             .replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"');
         }
       };
+
+      const fitLabels = () => {
+        root.querySelectorAll("[data-ylabel]").forEach(el => {
+          let size = parseFloat(getComputedStyle(el).fontSize) || 12;
+          while (el.scrollWidth > el.clientWidth && size > 9.5) {
+            size -= 0.5;
+            el.style.fontSize = `${size}px`;
+          }
+        });
+      };
+      fitLabels();
 
       const switchYear = (yr) => {
         if (!yr) return;
@@ -897,6 +965,68 @@ function linkedGoalsHtml(areaName) {
         saveModule("yearly");
         renderYearly(root);
       };
+
+      const yearSel = document.getElementById("y-year-select");
+      if (yearSel) yearSel.onchange = e => switchYear(e.target.value);
+
+      const histSel = document.getElementById("y-history-select");
+      if (histSel) histSel.onchange = e => switchYear(e.target.value);
+
+      const addYearBtn = document.getElementById("y-add-year");
+      if (addYearBtn) addYearBtn.onclick = () => {
+        const nextDefault = String(Number(y.activeYear) + 1);
+        const inputYear = prompt("Enter year (e.g. 2027):", nextDefault);
+        if (!inputYear) return;
+        const cleanYear = inputYear.trim();
+        if (!/^\d{4}$/.test(cleanYear)) return;
+        switchYear(cleanYear);
+      };
+
+      root.querySelectorAll("[data-yslider]").forEach(sl => sl.oninput = () => {
+        const idx = Number(sl.dataset.yslider);
+        const val = Math.max(1, Math.min(10, Number(sl.value || 1)));
+        yrData.scores[idx] = val;
+        const num = root.querySelector(`[data-ynum="${idx}"]`);
+        if (num) num.value = val;
+        refreshRadar();
+      });
+
+      root.querySelectorAll("[data-ynum]").forEach(inp => inp.oninput = () => {
+        const idx = Number(inp.dataset.ynum);
+        const val = Math.max(1, Math.min(10, Number(inp.value || 1)));
+        yrData.scores[idx] = val;
+        const sl = root.querySelector(`[data-yslider="${idx}"]`);
+        if (sl) sl.value = val;
+        refreshRadar();
+        fitLabels();
+      });
+
+      const saveBtn = document.getElementById("y-save-scores");
+      if (saveBtn) saveBtn.onclick = () => saveModule("yearly");
+
+      root.querySelectorAll("[data-yarea]").forEach(btn => btn.onclick = () => {
+        y.activeAreaTab = btn.dataset.yarea;
+        saveModule("yearly");
+        renderYearly(root);
+      });
+
+      document.getElementById("y-goal-add").onclick = () => {
+        const title = document.getElementById("y-goal-input").value.trim();
+        if (!title) return;
+        yrData.goals.unshift({ id: Date.now(), area: activeArea, title, done: false });
+        saveModule("yearly");
+        renderYearly(root);
+      };
+      root.querySelectorAll("[data-ygid]").forEach(cb => cb.onchange = () => {
+        const item = yrData.goals.find(x => x.id === Number(cb.dataset.ygid));
+        if (item) { item.done = cb.checked; saveModule("yearly"); }
+      });
+      root.querySelectorAll("[data-ygdel]").forEach(btn => btn.onclick = () => {
+        yrData.goals = yrData.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
+        saveModule("yearly");
+        renderYearly(root);
+      });
+    }
 
       document.getElementById("y-year-select").onchange = e => switchYear(e.target.value);
       document.getElementById("y-history-select").onchange = e => switchYear(e.target.value);
