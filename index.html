@@ -1051,49 +1051,174 @@
       root.querySelectorAll("[data-ebdel]").forEach(b => b.onclick = () => { e.bucket = e.bucket.filter(x => x.id !== Number(b.dataset.ebdel)); saveModule("experiences"); renderExperiences(root); });
     }
 
+    function hmsToSeconds(hms) {
+      if (!hms || typeof hms !== "string") return 0;
+      const parts = hms.trim().split(":").map(Number);
+      if (parts.some(isNaN)) return 0;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return parts[0] || 0;
+    }
+
+    function calcPct(progress, total) {
+      const p = Number(progress) || 0;
+      const t = Number(total) || 0;
+      if (t <= 0) return 0;
+      return Math.min(100, Math.round((p / t) * 100));
+    }
+
     function renderReading(root) {
       const r = state.reading;
-      const tabs = [{ id: "reading", label: "Reading" }, { id: "planned", label: "Up Next" }, { id: "done", label: "Finished" }];
+      const tabs = [
+        { id: "reading", label: "Reading" },
+        { id: "finished", label: "Finished" },
+        { id: "tbr", label: "TBR" },
+        { id: "dnf", label: "DNF" },
+        { id: "interested", label: "Interested" }
+      ];
+      if (!tabs.some(tb => tb.id === r.tab)) r.tab = "reading";
       const filtered = r.books.filter(b => b.status === r.tab);
+
       root.innerHTML = `
         <div class="card">
           <h2>Reading</h2>
-          <div class="pill-bar">${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}</div>
-          <div class="grid-3" style="margin-bottom:12px;">
+          <div class="pill-bar">
+            ${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}
+          </div>
+          <div class="grid-4" style="margin-bottom:12px;">
             <input id="book-title" placeholder="Book title..." />
             <input id="book-author" placeholder="Author..." />
-            <button class="btn primary" id="add-book">+ Add Book</button>
-          </div>
-          ${filtered.map(b => `
-            <div class="card" style="background:rgba(255,255,255,0.66); margin-bottom:10px;">
-              <div class="row" style="justify-content:space-between;">
-                <div><b>${b.title}</b> <span class="muted">— ${b.author || "Unknown"}</span></div>
-                <select data-bstatus="${b.id}" style="max-width:140px;">
-                  <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
-                  <option value="planned" ${b.status === "planned" ? "selected" : ""}>Up Next</option>
-                  <option value="done" ${b.status === "done" ? "selected" : ""}>Finished</option>
-                </select>
-              </div>
-              <div class="grid-3" style="margin-top:10px;">
-                <div><div class="muted">Kobo: ${b.kobo}%</div><input type="range" min="0" max="100" value="${b.kobo}" data-bkobo="${b.id}" /><div class="progress-track"><div class="progress-fill" style="width:${b.kobo}%"></div></div></div>
-                <div><div class="muted">Paper / Hardcover: ${b.paper}%</div><input type="range" min="0" max="100" value="${b.paper}" data-bpaper="${b.id}" /><div class="progress-track"><div class="progress-fill" style="width:${b.paper}%"></div></div></div>
-                <div><div class="muted">Audiobook: ${Math.floor(b.audioMin / 60)}h ${b.audioMin % 60}m</div><div class="row" style="margin-top:4px;"><button class="btn small" data-baudio="${b.id}" data-delta="15">+15m</button><button class="btn small" data-baudio="${b.id}" data-delta="60">+1h</button></div></div>
-              </div>
+            <input id="book-series" placeholder="Series (optional)" />
+            <div class="row" style="gap:6px;">
+              <input id="book-track" placeholder="Track #" style="max-width:96px;" />
+              <button class="btn primary" id="add-book">+ Add Book</button>
             </div>
-          `).join("") || `<p class="muted">No books in this tab.</p>`}
+          </div>
+
+          ${filtered.map(b => {
+            const kPct = calcPct(b.koboProgress, b.koboTotal);
+            const pPct = calcPct(b.paperProgress, b.paperTotal);
+            const aPct = calcPct(hmsToSeconds(b.audioProgress), hmsToSeconds(b.audioDuration));
+            return `
+              <div class="card" style="background:rgba(255,255,255,0.68); margin-bottom:12px;">
+                <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+                  <div>
+                    <b>${b.title}</b>
+                    <span class="muted">— ${b.author || "Unknown"}</span>
+                    ${b.series ? `<div class="muted" style="margin-top:2px;">Series: <b>${b.series}</b>${b.track ? ` (Track #${b.track})` : ""}</div>` : ""}
+                  </div>
+                  <div class="row">
+                    <select data-bstatus="${b.id}" style="max-width:136px;">
+                      <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
+                      <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
+                      <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
+                      <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
+                      <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
+                    </select>
+                    <button class="btn small danger" data-bdel="${b.id}">Delete</button>
+                  </div>
+                </div>
+
+                <div class="grid-3" style="margin-top:10px;">
+                  <div>
+                    <div class="muted"><b>Kobo:</b> <span id="kpct-${b.id}">${kPct}</span>%</div>
+                    <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="kbar-${b.id}" style="width:${kPct}%"></div></div>
+                    <label class="muted">Total Pages:</label>
+                    <input type="number" min="0" value="${b.koboTotal ?? 0}" data-bktot="${b.id}" style="margin:3px 0 6px;" />
+                    <label class="muted">Progress:</label>
+                    <input type="number" min="0" value="${b.koboProgress ?? 0}" data-bkprog="${b.id}" style="margin-top:3px;" />
+                  </div>
+
+                  <div>
+                    <div class="muted"><b>Paperback/Hardcover:</b> <span id="ppct-${b.id}">${pPct}</span>%</div>
+                    <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="pbar-${b.id}" style="width:${pPct}%"></div></div>
+                    <label class="muted">Total Pages:</label>
+                    <input type="number" min="0" value="${b.paperTotal ?? 0}" data-bptot="${b.id}" style="margin:3px 0 6px;" />
+                    <label class="muted">Progress:</label>
+                    <input type="number" min="0" value="${b.paperProgress ?? 0}" data-bpprog="${b.id}" style="margin-top:3px;" />
+                  </div>
+
+                  <div>
+                    <div class="muted"><b>Audiobook:</b> <span id="apct-${b.id}">${aPct}</span>%</div>
+                    <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" id="abar-${b.id}" style="width:${aPct}%"></div></div>
+                    <label class="muted">Duration:</label>
+                    <input type="text" placeholder="00:00:00" value="${b.audioDuration || "00:00:00"}" data-badur="${b.id}" style="margin:3px 0 6px;" />
+                    <label class="muted">Progress:</label>
+                    <input type="text" placeholder="00:00:00" value="${b.audioProgress || "00:00:00"}" data-baprog="${b.id}" style="margin-top:3px;" />
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("") || `<p class="muted">No books in this tab.</p>`}
         </div>
       `;
-      root.querySelectorAll("[data-rtab]").forEach(btn => btn.onclick = () => { r.tab = btn.dataset.rtab; renderReading(root); });
+
+      root.querySelectorAll("[data-rtab]").forEach(btn => btn.onclick = () => {
+        r.tab = btn.dataset.rtab;
+        saveModule("reading");
+        renderReading(root);
+      });
+
       document.getElementById("add-book").onclick = () => {
         const title = document.getElementById("book-title").value.trim();
         if (!title) return;
-        r.books.unshift({ id: Date.now(), title, author: document.getElementById("book-author").value.trim(), status: r.tab, kobo: 0, paper: 0, audioMin: 0 });
-        saveModule("reading"); renderReading(root);
+        r.books.unshift({
+          id: Date.now(),
+          title,
+          author: document.getElementById("book-author").value.trim(),
+          series: document.getElementById("book-series").value.trim(),
+          track: document.getElementById("book-track").value.trim(),
+          status: r.tab,
+          koboTotal: 0,
+          koboProgress: 0,
+          paperTotal: 0,
+          paperProgress: 0,
+          audioDuration: "00:00:00",
+          audioProgress: "00:00:00"
+        });
+        saveModule("reading");
+        renderReading(root);
       };
-      root.querySelectorAll("[data-bstatus]").forEach(sel => sel.onchange = () => { const b = r.books.find(x => x.id === Number(sel.dataset.bstatus)); if (b) { b.status = sel.value; saveModule("reading"); renderReading(root); } });
-      root.querySelectorAll("[data-bkobo]").forEach(sl => sl.oninput = () => { const b = r.books.find(x => x.id === Number(sl.dataset.bkobo)); if (b) { b.kobo = Number(sl.value); saveModule("reading"); renderReading(root); } });
-      root.querySelectorAll("[data-bpaper]").forEach(sl => sl.oninput = () => { const b = r.books.find(x => x.id === Number(sl.dataset.bpaper)); if (b) { b.paper = Number(sl.value); saveModule("reading"); renderReading(root); } });
-      root.querySelectorAll("[data-baudio]").forEach(btn => btn.onclick = () => { const b = r.books.find(x => x.id === Number(btn.dataset.baudio)); if (b) { b.audioMin += Number(btn.dataset.delta); saveModule("reading"); renderReading(root); } });
+
+      root.querySelectorAll("[data-bstatus]").forEach(sel => sel.onchange = () => {
+        const b = r.books.find(x => x.id === Number(sel.dataset.bstatus));
+        if (b) { b.status = sel.value; saveModule("reading"); renderReading(root); }
+      });
+
+      root.querySelectorAll("[data-bdel]").forEach(btn => btn.onclick = () => {
+        r.books = r.books.filter(x => x.id !== Number(btn.dataset.bdel));
+        saveModule("reading");
+        renderReading(root);
+      });
+
+      const bindPctUpdate = (selector, field, type) => {
+        root.querySelectorAll(selector).forEach(inp => inp.oninput = () => {
+          const b = r.books.find(x => x.id === Number(inp.dataset[Object.keys(inp.dataset)[0]]));
+          if (!b) return;
+          b[field] = type === "num" ? Number(inp.value || 0) : inp.value.trim();
+          const kPct = calcPct(b.koboProgress, b.koboTotal);
+          const pPct = calcPct(b.paperProgress, b.paperTotal);
+          const aPct = calcPct(hmsToSeconds(b.audioProgress), hmsToSeconds(b.audioDuration));
+          if (field.startsWith("kobo")) {
+            document.getElementById(`kpct-${b.id}`).textContent = kPct;
+            document.getElementById(`kbar-${b.id}`).style.width = kPct + "%";
+          } else if (field.startsWith("paper")) {
+            document.getElementById(`ppct-${b.id}`).textContent = pPct;
+            document.getElementById(`pbar-${b.id}`).style.width = pPct + "%";
+          } else {
+            document.getElementById(`apct-${b.id}`).textContent = aPct;
+            document.getElementById(`abar-${b.id}`).style.width = aPct + "%";
+          }
+          saveModule("reading");
+        });
+      };
+
+      bindPctUpdate("[data-bktot]", "koboTotal", "num");
+      bindPctUpdate("[data-bkprog]", "koboProgress", "num");
+      bindPctUpdate("[data-bptot]", "paperTotal", "num");
+      bindPctUpdate("[data-bpprog]", "paperProgress", "num");
+      bindPctUpdate("[data-badur]", "audioDuration", "str");
+      bindPctUpdate("[data-baprog]", "audioProgress", "str");
     }
 
     function renderSpiritual(root) {
