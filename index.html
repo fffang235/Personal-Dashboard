@@ -842,15 +842,25 @@ function linkedGoalsHtml(areaName) {
               `).join("")}
             </div>
 
-            <div class="row" style="margin-top:14px; gap:8px;">
+          <div class="row" style="margin-top:14px; gap:8px;">
               <input id="new-axis" placeholder="Add new axis..." style="max-width:220px;" ${dis} />
               <button class="btn small" id="add-axis" ${dis}>+ Add Axis</button>
-              <select id="axis-manage-select" style="width:auto; min-width:160px; padding:6px 10px;" ${dis}>
-                ${r.axes.map((ax, i) => `<option value="${i}">${i + 1}. ${ax}</option>`).join("")}
-              </select>
-              <button class="btn small" id="edit-axis-btn" ${dis}>Edit Axis</button>
-              <button class="btn small danger" id="delete-axis-btn" ${dis}>Delete Axis</button>
+              <button class="btn small" id="edit-axis-btn" ${dis}>${r.axisEditorOpen ? "Close Edit Axis" : "Edit Axis"}</button>
             </div>
+
+            ${(r.isEditing && r.axisEditorOpen) ? `
+              <div class="row" style="margin-top:10px; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(255,250,253,0.72); border:1px solid rgba(110,79,118,0.18);">
+                <select id="axis-manage-select" style="width:auto; min-width:170px; padding:6px 10px;">
+                  ${r.axes.map((ax, i) => `<option value="${i}">${i + 1}. ${ax}</option>`).join("")}
+                </select>
+                <select id="axis-action-select" style="width:auto; min-width:120px; padding:6px 10px;">
+                  <option value="rename">Rename</option>
+                  <option value="delete">Delete</option>
+                </select>
+                <input id="axis-rename-input" placeholder="New axis name..." style="max-width:200px;" />
+                <button class="btn primary small" id="apply-axis-action">Apply</button>
+              </div>
+            ` : ""}
           </div>
         </div>
       `;
@@ -918,56 +928,69 @@ function linkedGoalsHtml(areaName) {
 
       document.getElementById("edit-axis-btn").onclick = () => {
         if (!r.isEditing) return;
-        const sel = document.getElementById("axis-manage-select");
-        const idx = Number(sel?.value ?? -1);
-        if (idx < 0 || !r.axes[idx]) return;
-        const oldName = r.axes[idx];
-        const nextName = prompt("Rename axis:", oldName);
-        if (!nextName) return;
-        const clean = nextName.trim();
-        if (!clean) return;
-        r.axes[idx] = clean;
-        if (state.yearly && Array.isArray(state.yearly.areas)) {
-          const yIdx = state.yearly.areas.indexOf(oldName);
-          if (yIdx >= 0) {
-            state.yearly.areas[yIdx] = clean;
-            Object.values(state.yearly.years || {}).forEach(yr => {
-              (yr.goals || []).forEach(g => { if (g.area === oldName) g.area = clean; });
-            });
-            if (state.yearly.activeAreaTab === oldName) state.yearly.activeAreaTab = clean;
-            saveModule("yearly");
-          }
-        }
-        saveModule("radar");
+        r.axisEditorOpen = !r.axisEditorOpen;
         renderRadar(root);
       };
 
-      document.getElementById("delete-axis-btn").onclick = () => {
-        if (!r.isEditing) return;
-        if (r.axes.length <= 3) return;
-        const sel = document.getElementById("axis-manage-select");
-        const idx = Number(sel?.value ?? -1);
-        if (idx < 0 || !r.axes[idx]) return;
-        const removedName = r.axes[idx];
-        r.axes.splice(idx, 1);
-        r.current.splice(idx, 1);
-        r.previous.splice(idx, 1);
-        if (state.yearly && Array.isArray(state.yearly.areas)) {
-          const yIdx = state.yearly.areas.indexOf(removedName);
-          if (yIdx >= 0) {
-            state.yearly.areas.splice(yIdx, 1);
-            Object.values(state.yearly.years || {}).forEach(yr => {
-              if (Array.isArray(yr.scores) && yr.scores.length > yIdx) yr.scores.splice(yIdx, 1);
-            });
-            if (state.yearly.activeAreaTab === removedName) {
-              state.yearly.activeAreaTab = state.yearly.areas[0] || "Finance";
+      const applyAxisBtn = document.getElementById("apply-axis-action");
+      if (applyAxisBtn) {
+        const actionSel = document.getElementById("axis-action-select");
+        const renameInp = document.getElementById("axis-rename-input");
+        const manageSel = document.getElementById("axis-manage-select");
+        const syncActionUi = () => {
+          if (!actionSel || !renameInp) return;
+          renameInp.style.display = actionSel.value === "delete" ? "none" : "";
+        };
+        if (actionSel) actionSel.onchange = syncActionUi;
+        syncActionUi();
+
+        applyAxisBtn.onclick = () => {
+          if (!r.isEditing) return;
+          const idx = Number(manageSel?.value ?? -1);
+          if (idx < 0 || !r.axes[idx]) return;
+          const action = actionSel?.value || "rename";
+
+          if (action === "rename") {
+            const oldName = r.axes[idx];
+            const clean = (renameInp?.value || "").trim();
+            if (!clean) return;
+            r.axes[idx] = clean;
+            if (state.yearly && Array.isArray(state.yearly.areas)) {
+              const yIdx = state.yearly.areas.indexOf(oldName);
+              if (yIdx >= 0) {
+                state.yearly.areas[yIdx] = clean;
+                Object.values(state.yearly.years || {}).forEach(yr => {
+                  (yr.goals || []).forEach(g => { if (g.area === oldName) g.area = clean; });
+                });
+                if (state.yearly.activeAreaTab === oldName) state.yearly.activeAreaTab = clean;
+                saveModule("yearly");
+              }
             }
-            saveModule("yearly");
+          } else {
+            if (r.axes.length <= 3) return;
+            const removedName = r.axes[idx];
+            r.axes.splice(idx, 1);
+            r.current.splice(idx, 1);
+            r.previous.splice(idx, 1);
+            if (state.yearly && Array.isArray(state.yearly.areas)) {
+              const yIdx = state.yearly.areas.indexOf(removedName);
+              if (yIdx >= 0) {
+                state.yearly.areas.splice(yIdx, 1);
+                Object.values(state.yearly.years || {}).forEach(yr => {
+                  if (Array.isArray(yr.scores) && yr.scores.length > yIdx) yr.scores.splice(yIdx, 1);
+                });
+                if (state.yearly.activeAreaTab === removedName) {
+                  state.yearly.activeAreaTab = state.yearly.areas[0] || "Finance";
+                }
+                saveModule("yearly");
+              }
+            }
           }
-        }
-        saveModule("radar");
-        renderRadar(root);
-      };
+
+          saveModule("radar");
+          renderRadar(root);
+        };
+      }
     }
 
     function renderYearly(root) {
