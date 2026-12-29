@@ -461,10 +461,27 @@
         previous: [6, 7, 6, 7, 6]
       },
       yearly: {
-        areas: ["Finance", "Career", "Education", "Love", "Friendship", "Family", "Health", "Personal Growth", "Others"],
-        scores: [7, 7, 8, 8, 7, 7, 8, 8, 6],
-        goals: [{ id: 1, area: "Education", title: "Finish yearly academic milestones", done: false }],
-        bucket: [{ id: 1, title: "Plan next dream trip", done: false }]
+        activeAreaTab: "Finance",
+        areas: [
+          "Finance",
+          "Career",
+          "Education",
+          "Languages",
+          "Mental Health",
+          "Physical Health",
+          "Friendship & Family",
+          "Love",
+          "Travel",
+          "Experiences & Joy",
+          "Habits",
+          "Spirituality",
+          "Others"
+        ],
+        scores: [7, 7, 8, 7, 7, 8, 7, 8, 7, 8, 7, 7, 6],
+        goals: [
+          { id: 1, area: "Education", title: "Finish yearly academic milestones", done: false },
+          { id: 2, area: "Languages", title: "Reach next Spanish milestone", done: false }
+        ]
       },
       todo: {
         date: new Date().toISOString().slice(0, 10),
@@ -594,6 +611,16 @@
             decks: Array.isArray(saved?.decks) && saved.decks.length ? saved.decks : structuredClone(DEFAULTS.spiritual.decks),
             journal: Array.isArray(saved?.journal) ? saved.journal : structuredClone(DEFAULTS.spiritual.journal)
           };
+        } else if (item.id === "yearly") {
+          const defY = structuredClone(DEFAULTS.yearly);
+          if (!saved || !Array.isArray(saved.areas) || saved.areas.length !== defY.areas.length) {
+            state.yearly = {
+              ...defY,
+              goals: Array.isArray(saved?.goals) ? saved.goals : defY.goals
+            };
+          } else {
+            state.yearly = { ...defY, ...saved };
+          }
         } else {
           state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
         }
@@ -614,6 +641,47 @@
     async function saveModule(key) {
       await StorageAdapter.set(key, state[key]);
       setStatus(`Saved ${key} to IndexedDB (${new Date().toLocaleTimeString("en-US")}).`);
+    }
+function linkedGoalsHtml(areaName) {
+      const goals = state.yearly.goals.filter(g => g.area === areaName);
+      return `
+        <div class="card">
+          <h3>Yearly Goals — ${areaName}</h3>
+          <p class="muted" style="margin-bottom:8px;">Synced two-way with <b>Yearly Goal → ${areaName}</b>.</p>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="lg-input-${areaName.replace(/\W+/g, "")}" placeholder="Add a ${areaName} goal..." />
+            <button class="btn primary" id="lg-add-${areaName.replace(/\W+/g, "")}">+ Add</button>
+          </div>
+          ${goals.map(g => `
+            <div class="list-item">
+              <label class="row"><input type="checkbox" ${g.done ? "checked" : ""} data-lgid="${g.id}" style="width:auto;" /> <span>${g.title}</span></label>
+              <button class="btn small danger" data-lgdel="${g.id}">Delete</button>
+            </div>
+          `).join("") || `<p class="muted">No ${areaName} goals yet.</p>`}
+        </div>
+      `;
+    }
+
+    function bindLinkedGoals(root, areaName, rerender) {
+      const slug = areaName.replace(/\W+/g, "");
+      const addBtn = document.getElementById(`lg-add-${slug}`);
+      if (addBtn) addBtn.onclick = () => {
+        const inp = document.getElementById(`lg-input-${slug}`);
+        const title = inp.value.trim();
+        if (!title) return;
+        state.yearly.goals.unshift({ id: Date.now(), area: areaName, title, done: false });
+        saveModule("yearly");
+        rerender(root);
+      };
+      root.querySelectorAll("[data-lgid]").forEach(cb => cb.onchange = () => {
+        const item = state.yearly.goals.find(x => x.id === Number(cb.dataset.lgid));
+        if (item) { item.done = cb.checked; saveModule("yearly"); }
+      });
+      root.querySelectorAll("[data-lgdel]").forEach(btn => btn.onclick = () => {
+        state.yearly.goals = state.yearly.goals.filter(x => x.id !== Number(btn.dataset.lgdel));
+        saveModule("yearly");
+        rerender(root);
+      });
     }
 
     function renderView() {
@@ -686,69 +754,136 @@
 
     function renderYearly(root) {
       const y = state.yearly;
+      const e = state.experiences;
+      if (!y.areas.includes(y.activeAreaTab)) y.activeAreaTab = y.areas[0];
+      const activeArea = y.activeAreaTab;
+      const isExpTab = activeArea === "Experiences & Joy";
+      const areaGoals = y.goals.filter(g => g.area === activeArea);
+
       root.innerHTML = `
         <div class="card">
-          <h2>Yearly Goal & Bucket List</h2>
-          <div class="grid-2">
-            <div class="radar-box">${radarSvg(y.areas, y.scores)}</div>
+          <h2>Yearly Goal</h2>
+          <p class="muted">Spider web overview & 1–10 self-rating for each life area.</p>
+          <div class="grid-2" style="align-items:center; margin-top:10px;">
+            <div class="radar-box" id="yearly-radar-box">${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores)}</div>
             <div>
-              <h3>Yearly Goals Checklist</h3>
-              <div class="row" style="margin-bottom:10px;">
-                <select id="goal-area" style="max-width:160px;">${y.areas.map(a => `<option>${a}</option>`).join("")}</select>
-                <input id="goal-title" placeholder="New yearly goal..." />
-                <button class="btn primary" id="add-goal">Add</button>
+              <h3>Area Scores (out of 10)</h3>
+              <div style="display:flex; flex-direction:column; gap:8px; max-height:420px; overflow-y:auto; padding-right:6px;">
+                ${y.areas.map((area, i) => `
+                  <div style="display:grid; grid-template-columns:minmax(0, 1fr) 110px 48px; gap:8px; align-items:center;">
+                    <span style="font-size:13px;"><b>${i + 1}.</b> ${area}</span>
+                    <input type="range" min="1" max="10" step="1" value="${y.scores[i] ?? 5}" data-yslider="${i}" />
+                    <input type="number" min="1" max="10" value="${y.scores[i] ?? 5}" data-ynum="${i}" style="padding:5px 8px; text-align:center;" />
+                  </div>
+                `).join("")}
               </div>
-              ${y.goals.map(g => `
-                <div class="list-item">
-                  <label class="row"><input type="checkbox" ${g.done ? "checked" : ""} data-gid="${g.id}" style="width:auto;" /> <span><b>[${g.area}]</b> ${g.title}</span></label>
-                  <button class="btn small danger" data-gdel="${g.id}">Delete</button>
-                </div>
-              `).join("")}
+              <div style="margin-top:10px;">
+                <button class="btn primary" id="y-save-scores">Save Scores</button>
+              </div>
             </div>
           </div>
         </div>
+
         <div class="card">
-          <h3>Bucket List</h3>
-          <div class="row" style="margin-bottom:10px;">
-            <input id="bucket-title" placeholder="Add a bucket list item..." />
-            <button class="btn primary" id="add-bucket">Add</button>
+          <h3>Area Goals & Linked Lists</h3>
+          <div class="pill-bar">
+            ${y.areas.map((area, i) => `<button class="pill ${activeArea === area ? "active" : ""}" data-yarea="${area}">${i + 1}. ${area}</button>`).join("")}
           </div>
-          ${y.bucket.map(b => `
-            <div class="list-item">
-              <label class="row"><input type="checkbox" ${b.done ? "checked" : ""} data-bid="${b.id}" style="width:auto;" /> <span>${b.title}</span></label>
-              <button class="btn small danger" data-bdel="${b.id}">Delete</button>
+
+          ${isExpTab ? `
+            <p class="muted" style="margin-bottom:10px;">Linked directly with <b>Experiences & Joy → Bucket List</b>. Changes sync both ways.</p>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="y-bucket-input" placeholder="Add a bucket list item..." />
+              <button class="btn primary" id="y-bucket-add">+ Add</button>
             </div>
-          `).join("")}
+            ${e.bucket.map(b => `
+              <div class="list-item">
+                <label class="row"><input type="checkbox" ${b.done ? "checked" : ""} data-ybid="${b.id}" style="width:auto;" /> <span>${b.title}</span></label>
+                <button class="btn small danger" data-ybdel="${b.id}">Delete</button>
+              </div>
+            `).join("") || `<p class="muted">No bucket list items yet.</p>`}
+          ` : `
+            <p class="muted" style="margin-bottom:10px;">Goals for <b>${activeArea}</b> (also linked inside its matching sidebar tab if available).</p>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="y-goal-input" placeholder="Add a goal for ${activeArea}..." />
+              <button class="btn primary" id="y-goal-add">+ Add</button>
+            </div>
+            ${areaGoals.map(g => `
+              <div class="list-item">
+                <label class="row"><input type="checkbox" ${g.done ? "checked" : ""} data-ygid="${g.id}" style="width:auto;" /> <span>${g.title}</span></label>
+                <button class="btn small danger" data-ygdel="${g.id}">Delete</button>
+              </div>
+            `).join("") || `<p class="muted">No goals in ${activeArea} yet.</p>`}
+          `}
         </div>
       `;
-      document.getElementById("add-goal").onclick = () => {
-        const title = document.getElementById("goal-title").value.trim();
-        if (!title) return;
-        y.goals.unshift({ id: Date.now(), area: document.getElementById("goal-area").value, title, done: false });
-        saveModule("yearly"); renderYearly(root);
+
+      const refreshRadar = () => {
+        const box = document.getElementById("yearly-radar-box");
+        if (box) box.innerHTML = radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores);
       };
-      root.querySelectorAll("[data-gid]").forEach(cb => cb.onchange = () => {
-        const item = y.goals.find(x => x.id === Number(cb.dataset.gid));
-        if (item) { item.done = cb.checked; saveModule("yearly"); }
+
+      root.querySelectorAll("[data-yslider]").forEach(sl => sl.oninput = () => {
+        const idx = Number(sl.dataset.yslider);
+        const val = Math.max(1, Math.min(10, Number(sl.value || 1)));
+        y.scores[idx] = val;
+        const num = root.querySelector(`[data-ynum="${idx}"]`);
+        if (num) num.value = val;
+        refreshRadar();
       });
-      root.querySelectorAll("[data-gdel]").forEach(btn => btn.onclick = () => {
-        y.goals = y.goals.filter(x => x.id !== Number(btn.dataset.gdel));
-        saveModule("yearly"); renderYearly(root);
+
+      root.querySelectorAll("[data-ynum]").forEach(inp => inp.oninput = () => {
+        const idx = Number(inp.dataset.ynum);
+        const val = Math.max(1, Math.min(10, Number(inp.value || 1)));
+        y.scores[idx] = val;
+        const sl = root.querySelector(`[data-yslider="${idx}"]`);
+        if (sl) sl.value = val;
+        refreshRadar();
       });
-      document.getElementById("add-bucket").onclick = () => {
-        const title = document.getElementById("bucket-title").value.trim();
-        if (!title) return;
-        y.bucket.unshift({ id: Date.now(), title, done: false });
-        saveModule("yearly"); renderYearly(root);
-      };
-      root.querySelectorAll("[data-bid]").forEach(cb => cb.onchange = () => {
-        const item = y.bucket.find(x => x.id === Number(cb.dataset.bid));
-        if (item) { item.done = cb.checked; saveModule("yearly"); }
+
+      document.getElementById("y-save-scores").onclick = () => saveModule("yearly");
+
+      root.querySelectorAll("[data-yarea]").forEach(btn => btn.onclick = () => {
+        y.activeAreaTab = btn.dataset.yarea;
+        saveModule("yearly");
+        renderYearly(root);
       });
-      root.querySelectorAll("[data-bdel]").forEach(btn => btn.onclick = () => {
-        y.bucket = y.bucket.filter(x => x.id !== Number(btn.dataset.bdel));
-        saveModule("yearly"); renderYearly(root);
-      });
+
+      if (isExpTab) {
+        document.getElementById("y-bucket-add").onclick = () => {
+          const title = document.getElementById("y-bucket-input").value.trim();
+          if (!title) return;
+          e.bucket.unshift({ id: Date.now(), title, done: false });
+          saveModule("experiences");
+          renderYearly(root);
+        };
+        root.querySelectorAll("[data-ybid]").forEach(cb => cb.onchange = () => {
+          const item = e.bucket.find(x => x.id === Number(cb.dataset.ybid));
+          if (item) { item.done = cb.checked; saveModule("experiences"); }
+        });
+        root.querySelectorAll("[data-ybdel]").forEach(btn => btn.onclick = () => {
+          e.bucket = e.bucket.filter(x => x.id !== Number(btn.dataset.ybdel));
+          saveModule("experiences");
+          renderYearly(root);
+        });
+      } else {
+        document.getElementById("y-goal-add").onclick = () => {
+          const title = document.getElementById("y-goal-input").value.trim();
+          if (!title) return;
+          y.goals.unshift({ id: Date.now(), area: activeArea, title, done: false });
+          saveModule("yearly");
+          renderYearly(root);
+        };
+        root.querySelectorAll("[data-ygid]").forEach(cb => cb.onchange = () => {
+          const item = y.goals.find(x => x.id === Number(cb.dataset.ygid));
+          if (item) { item.done = cb.checked; saveModule("yearly"); }
+        });
+        root.querySelectorAll("[data-ygdel]").forEach(btn => btn.onclick = () => {
+          y.goals = y.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
+          saveModule("yearly");
+          renderYearly(root);
+        });
+      }
     }
 
     function renderTodo(root) {
