@@ -2017,3 +2017,18 @@ function linkedGoalsHtml(areaName) {
   </script>
 </body>
 </html>
+
+(async () => {
+  try {
+    await StorageAdapter.init();
+    await loadAllState();
+    renderNav();
+    renderView();
+    bindBackupActions();
+    setStatus(StorageAdapter.db ? "IndexedDB ready (Phuong’s Life Dashboard)." : "Using localStorage fallback.");
+  } catch (err) {
+    console.error(err);
+    setStatus("Error: " + (err?.message || err));
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+})();
