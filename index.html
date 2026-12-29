@@ -1250,17 +1250,16 @@
                 </div>
 
                 ${showDetails ? `
-                  <div class="row" style="gap:16px; margin-bottom:10px;">
-                    <span class="muted"><b>Formats</b></span>
-                    <label class="row" style="gap:6px; cursor:pointer;">
-                      <input type="checkbox" data-bfmt="${b.id}" value="Audiobook" ${formats.includes("Audiobook") ? "checked" : ""} style="width:auto;" /> Audiobook
-                    </label>
-                    <label class="row" style="gap:6px; cursor:pointer;">
-                      <input type="checkbox" data-bfmt="${b.id}" value="Ebook" ${formats.includes("Ebook") ? "checked" : ""} style="width:auto;" /> Ebook
-                    </label>
-                    <label class="row" style="gap:6px; cursor:pointer;">
-                      <input type="checkbox" data-bfmt="${b.id}" value="Physical" ${formats.includes("Physical") ? "checked" : ""} style="width:auto;" /> Physical
-                    </label>
+                 <div style="max-width:260px; margin-bottom:10px;">
+                    <label class="muted">Formats</label>
+                    <details class="multi-dd" style="margin-top:3px;">
+                      <summary><span id="fmt-label-${b.id}">${formats.length ? formats.join(", ") : "Select Formats"}</span> <span>▾</span></summary>
+                      <div class="multi-dd-menu">
+                        <label><input type="checkbox" data-bfmt="${b.id}" value="Audiobook" ${formats.includes("Audiobook") ? "checked" : ""} /> Audiobook</label>
+                        <label><input type="checkbox" data-bfmt="${b.id}" value="Ebook" ${formats.includes("Ebook") ? "checked" : ""} /> Ebook</label>
+                        <label><input type="checkbox" data-bfmt="${b.id}" value="Physical" ${formats.includes("Physical") ? "checked" : ""} /> Physical</label>
+                      </div>
+                    </details>
                   </div>
 
                   <div class="grid-2" style="margin-bottom:10px;">
@@ -1377,12 +1376,27 @@
         if (b) { b.status = sel.value; saveModule("reading"); renderReading(root); }
       });
 
+      const updateNewFmtLabel = () => {
+        const picked = ["new-fmt-audio", "new-fmt-ebook", "new-fmt-physical"]
+          .map(id => document.getElementById(id))
+          .filter(el => el && el.checked)
+          .map(el => el.value);
+        const lb = document.getElementById("new-fmt-label");
+        if (lb) lb.textContent = picked.length ? `Formats: ${picked.join(", ")}` : "Formats: Select";
+      };
+      ["new-fmt-audio", "new-fmt-ebook", "new-fmt-physical"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onchange = updateNewFmtLabel;
+      });
+
       root.querySelectorAll("[data-bfmt]").forEach(cb => cb.onchange = () => {
         const id = Number(cb.dataset.bfmt);
         const b = r.books.find(x => x.id === id);
         if (!b) return;
         const checked = Array.from(root.querySelectorAll(`[data-bfmt="${id}"]:checked`)).map(el => el.value);
         b.formats = checked;
+        const lb = document.getElementById(`fmt-label-${id}`);
+        if (lb) lb.textContent = checked.length ? checked.join(", ") : "Select Formats";
         saveModule("reading");
       });
 
