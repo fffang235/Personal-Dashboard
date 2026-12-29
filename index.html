@@ -1104,6 +1104,13 @@
       return Math.min(100, Math.round((p / t) * 100));
     }
 
+    function getBookFormats(b) {
+      if (Array.isArray(b.formats)) return b.formats;
+      if (b.format === "Both") return ["Ebook", "Physical"];
+      if (b.format) return [b.format];
+      return ["Ebook"];
+    }
+
     function renderReading(root) {
       const r = state.reading;
       if (!Array.isArray(r.editingIds)) r.editingIds = [];
@@ -1126,30 +1133,39 @@
           </div>
 
           <div class="grid-4" style="margin-bottom:8px;">
-            <input id="book-title" placeholder="Book title" />
+            <input id="book-title" placeholder="Book Title" />
             <input id="book-author" placeholder="Author" />
-            <input id="book-series" placeholder="Series (optional)" />
+            <input id="book-series" placeholder="Series (Optional)" />
             <div class="row" style="gap:6px; flex-wrap:nowrap;">
               <input id="book-track" placeholder="Track #" style="max-width:92px;" />
-              <select id="book-format" title="Physical or Ebook">
-                <option value="Ebook">Ebook</option>
-                <option value="Physical">Physical</option>
-                <option value="Both">Both</option>
-                <option value="Audiobook">Audiobook</option>
+              <select id="book-status-new" title="Status">
+                <option value="reading" ${r.tab === "reading" ? "selected" : ""}>Reading</option>
+                <option value="finished" ${r.tab === "finished" ? "selected" : ""}>Finished</option>
+                <option value="tbr" ${r.tab === "tbr" ? "selected" : ""}>TBR</option>
+                <option value="interested" ${r.tab === "interested" ? "selected" : ""}>Interested</option>
+                <option value="dnf" ${r.tab === "dnf" ? "selected" : ""}>DNF</option>
               </select>
             </div>
           </div>
-          <div class="grid-4" style="margin-bottom:0;">
+
+          <div class="grid-4" style="margin-bottom:10px;">
             <input id="book-pdate" type="date" title="Purchase Date" />
-            <input id="book-where" placeholder="at Bookstore" />
+            <input id="book-where" placeholder="At Bookstore" />
             <div class="row" style="gap:6px; flex-wrap:nowrap;">
               <input id="book-price" type="text" inputmode="decimal" placeholder="Price" />
               <input id="book-currency" type="text" placeholder="Currency" value="VND" style="max-width:90px;" />
             </div>
             <div class="row" style="gap:6px; flex-wrap:nowrap;">
-              <input id="book-vnd" type="text" inputmode="numeric" placeholder="in VND" />
+              <input id="book-vnd" type="text" inputmode="numeric" placeholder="In VND" />
               <button class="btn primary" id="add-book">+ Add Book</button>
             </div>
+          </div>
+
+          <div class="row" style="gap:16px;">
+            <span class="muted"><b>Formats:</b></span>
+            <label class="row" style="gap:6px; cursor:pointer;"><input type="checkbox" id="new-fmt-audio" value="Audiobook" style="width:auto;" /> Audiobook</label>
+            <label class="row" style="gap:6px; cursor:pointer;"><input type="checkbox" id="new-fmt-ebook" value="Ebook" checked style="width:auto;" /> Ebook</label>
+            <label class="row" style="gap:6px; cursor:pointer;"><input type="checkbox" id="new-fmt-physical" value="Physical" style="width:auto;" /> Physical</label>
           </div>
         </div>
 
@@ -1160,50 +1176,55 @@
             const pPct = calcPct(b.paperProgress, b.paperTotal);
             const aPct = calcPct(hmsToSeconds(b.audioProgress), hmsToSeconds(b.audioDuration));
             const cleanTrack = (b.track || "").replace(/^#/, "");
-            const fmt = b.format || "Ebook";
+            const formats = getBookFormats(b);
             const isEditing = r.editingIds.includes(b.id);
             const showDetails = isReadingTab || isEditing;
 
             return `
               <div class="card card-inner" style="margin-bottom:12px;">
-                <div class="row" style="justify-content:space-between; margin-bottom:${showDetails ? "10px" : "0"};">
+                <div class="row" style="justify-content:space-between; align-items:flex-start; margin-bottom:${showDetails ? "10px" : "0"};">
                   <div>
                     <b>${b.title}</b>
                     <span class="muted">— ${b.author || "Unknown"}</span>
-                    ${!isReadingTab ? `<span class="pill" style="margin-left:6px;">${fmt}</span>` : ""}
                     ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
                   </div>
-                  <div class="row">
-                    <select data-bstatus="${b.id}" style="max-width:136px;">
+                  <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                    <select data-bstatus="${b.id}" style="min-width:136px;">
                       <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
                       <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
                       <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
                       <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
                       <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
                     </select>
-                    ${!isReadingTab ? `<button class="btn small" data-bedit="${b.id}">${isEditing ? "Done" : "Edit"}</button>` : ""}
-                    <button class="btn small danger" data-bdel="${b.id}">Delete</button>
+                    <div class="row" style="gap:6px; flex-wrap:nowrap;">
+                      ${!isReadingTab ? `<button class="btn small" data-bedit="${b.id}">${isEditing ? "Done" : "Edit"}</button>` : ""}
+                      <button class="btn small danger" data-bdel="${b.id}">Delete</button>
+                    </div>
                   </div>
                 </div>
 
                 ${showDetails ? `
-                  <div class="grid-3" style="margin-bottom:10px;">
-                    <div>
-                      <label class="muted">Physical or Ebook</label>
-                      <select data-bformat="${b.id}" style="margin-top:3px;">
-                        <option value="Ebook" ${fmt === "Ebook" ? "selected" : ""}>Ebook</option>
-                        <option value="Physical" ${fmt === "Physical" ? "selected" : ""}>Physical</option>
-                        <option value="Both" ${fmt === "Both" ? "selected" : ""}>Both</option>
-                        <option value="Audiobook" ${fmt === "Audiobook" ? "selected" : ""}>Audiobook</option>
-                      </select>
-                    </div>
+                  <div class="row" style="gap:16px; margin-bottom:10px;">
+                    <span class="muted"><b>Formats</b></span>
+                    <label class="row" style="gap:6px; cursor:pointer;">
+                      <input type="checkbox" data-bfmt="${b.id}" value="Audiobook" ${formats.includes("Audiobook") ? "checked" : ""} style="width:auto;" /> Audiobook
+                    </label>
+                    <label class="row" style="gap:6px; cursor:pointer;">
+                      <input type="checkbox" data-bfmt="${b.id}" value="Ebook" ${formats.includes("Ebook") ? "checked" : ""} style="width:auto;" /> Ebook
+                    </label>
+                    <label class="row" style="gap:6px; cursor:pointer;">
+                      <input type="checkbox" data-bfmt="${b.id}" value="Physical" ${formats.includes("Physical") ? "checked" : ""} style="width:auto;" /> Physical
+                    </label>
+                  </div>
+
+                  <div class="grid-2" style="margin-bottom:10px;">
                     <div>
                       <label class="muted">Purchase Date</label>
                       <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
                     </div>
                     <div>
-                      <label class="muted">at Bookstore</label>
-                      <input type="text" placeholder="Store / platform" value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" />
+                      <label class="muted">At Bookstore</label>
+                      <input type="text" placeholder="Store / Platform" value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" />
                     </div>
                   </div>
 
@@ -1216,7 +1237,7 @@
                       </div>
                     </div>
                     <div>
-                      <label class="muted">in VND</label>
+                      <label class="muted">In VND</label>
                       <input type="text" inputmode="numeric" placeholder="0" value="${b.vndAmount ?? ""}" data-bvnd="${b.id}" style="margin-top:3px;" />
                     </div>
                   </div>
@@ -1268,14 +1289,20 @@
         const priceVal = document.getElementById("book-price").value.trim();
         const currVal = document.getElementById("book-currency").value.trim().toUpperCase();
         const vndVal = document.getElementById("book-vnd").value.trim();
+        const selectedFormats = [];
+        if (document.getElementById("new-fmt-audio").checked) selectedFormats.push("Audiobook");
+        if (document.getElementById("new-fmt-ebook").checked) selectedFormats.push("Ebook");
+        if (document.getElementById("new-fmt-physical").checked) selectedFormats.push("Physical");
+        const newStatus = document.getElementById("book-status-new").value;
+
         r.books.unshift({
           id: Date.now(),
           title,
           author: document.getElementById("book-author").value.trim(),
           series: document.getElementById("book-series").value.trim(),
           track: document.getElementById("book-track").value.trim().replace(/^#/, ""),
-          format: document.getElementById("book-format").value,
-          status: r.tab,
+          formats: selectedFormats,
+          status: newStatus,
           purchaseDate: document.getElementById("book-pdate").value,
           whereBought: document.getElementById("book-where").value.trim(),
           price: priceVal,
@@ -1304,9 +1331,13 @@
         if (b) { b.status = sel.value; saveModule("reading"); renderReading(root); }
       });
 
-      root.querySelectorAll("[data-bformat]").forEach(sel => sel.onchange = () => {
-        const b = r.books.find(x => x.id === Number(sel.dataset.bformat));
-        if (b) { b.format = sel.value; saveModule("reading"); }
+      root.querySelectorAll("[data-bfmt]").forEach(cb => cb.onchange = () => {
+        const id = Number(cb.dataset.bfmt);
+        const b = r.books.find(x => x.id === id);
+        if (!b) return;
+        const checked = Array.from(root.querySelectorAll(`[data-bfmt="${id}"]:checked`)).map(el => el.value);
+        b.formats = checked;
+        saveModule("reading");
       });
 
       root.querySelectorAll("[data-bdel]").forEach(btn => btn.onclick = () => {
