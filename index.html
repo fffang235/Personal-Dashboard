@@ -1262,7 +1262,7 @@
                         <input type="text" value="${b.title || ""}" placeholder="Book Title" data-btitle="${b.id}" />
                         <input type="text" value="${b.author || ""}" placeholder="Author" data-bauthor="${b.id}" />
                       </div>
-                      <div style="display:grid; grid-template-columns:minmax(0, 1fr) 110px; gap:8px;">
+                      <div style="display:grid; grid-template-columns:minmax(0, 1fr) 76px; gap:8px;">
                         <input type="text" value="${b.series || ""}" placeholder="Series" data-bseries="${b.id}" />
                         <input type="text" value="${cleanTrack}" placeholder="Track #" data-btrack="${b.id}" />
                       </div>
@@ -1274,19 +1274,21 @@
                   </div>
                   <div style="display:inline-flex; flex-direction:column; align-items:stretch; gap:6px; width:168px; flex-shrink:0;">
                     <div style="display:grid; grid-template-columns:minmax(0, 1fr) 32px; gap:6px; width:100%; align-items:stretch;">
-                      <select data-bstatus="${b.id}" style="width:100%; min-width:0;" ${dis}>
-                        <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
-                        <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
-                        <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
-                        <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
-                        <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
-                      </select>
+                      <button class="btn small" data-bedit="${b.id}" style="width:100%;">${isEditing ? "Done" : "Edit"}</button>
                       <button class="btn small" data-btoggle="${b.id}" title="${showDetails ? "Collapse" : "Expand"}" style="padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">${showDetails ? "⌃" : "⌄"}</button>
                     </div>
-                    <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; width:100%;">
-                      <button class="btn small" data-bedit="${b.id}" style="width:100%;">${isEditing ? "Done" : "Edit"}</button>
-                      <button class="btn small danger" data-bdel="${b.id}" style="width:100%;">Delete</button>
-                    </div>
+                    ${isEditing ? `
+                      <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; width:100%; align-items:stretch;">
+                        <select data-bstatus="${b.id}" style="width:100%; min-width:0;">
+                          <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
+                          <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
+                          <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
+                          <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
+                          <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
+                        </select>
+                        <button class="btn small danger" data-bdel="${b.id}">Delete</button>
+                      </div>
+                    ` : ""}
                   </div>
                 </div>
 
