@@ -156,6 +156,11 @@
         inset 0 1px 3px rgba(67, 43, 74, 0.08),
         0 0 0 3px rgba(201, 154, 216, 0.25);
     }
+    input:disabled, select:disabled, .multi-dd.is-locked summary {
+      opacity: 0.72;
+      cursor: not-allowed;
+      background: rgba(244, 232, 240, 0.72);
+    }
     
     textarea { min-height: 92px; resize: vertical; }
 
@@ -1241,25 +1246,37 @@
             const formats = getBookFormats(b);
             const isEditing = r.editingIds.includes(b.id);
             const showDetails = isReadingTab || isEditing;
+            const dis = isEditing ? "" : "disabled";
 
             return `
               <div class="card card-inner" style="margin-bottom:12px;">
                 <div class="row" style="justify-content:space-between; align-items:flex-start; margin-bottom:${showDetails ? "10px" : "0"};">
-                  <div>
-                    <b>${b.title}</b>
-                    <span class="muted">— ${b.author || "Unknown"}</span>
-                    ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
+                  <div style="flex:1; min-width:220px;">
+                    ${isEditing ? `
+                      <div class="grid-2" style="gap:8px; margin-bottom:6px;">
+                        <input type="text" value="${b.title || ""}" placeholder="Book Title" data-btitle="${b.id}" />
+                        <input type="text" value="${b.author || ""}" placeholder="Author" data-bauthor="${b.id}" />
+                      </div>
+                      <div style="display:grid; grid-template-columns:minmax(0, 1fr) 110px; gap:8px;">
+                        <input type="text" value="${b.series || ""}" placeholder="Series" data-bseries="${b.id}" />
+                        <input type="text" value="${cleanTrack}" placeholder="Track #" data-btrack="${b.id}" />
+                      </div>
+                    ` : `
+                      <b>${b.title}</b>
+                      <span class="muted">— ${b.author || "Unknown"}</span>
+                      ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
+                    `}
                   </div>
                   <div style="display:inline-flex; flex-direction:column; align-items:stretch; gap:6px; width:max-content; min-width:136px;">
-                    <select data-bstatus="${b.id}" style="width:100%;">
+                    <select data-bstatus="${b.id}" style="width:100%;" ${dis}>
                       <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
                       <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
                       <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
                       <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
                       <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
                     </select>
-                    <div style="display:grid; grid-template-columns:${!isReadingTab ? "repeat(2, minmax(0, 1fr))" : "1fr"}; gap:6px; width:100%;">
-                      ${!isReadingTab ? `<button class="btn small" data-bedit="${b.id}" style="width:100%;">${isEditing ? "Done" : "Edit"}</button>` : ""}
+                    <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; width:100%;">
+                      <button class="btn small" data-bedit="${b.id}" style="width:100%;">${isEditing ? "Done" : "Edit"}</button>
                       <button class="btn small danger" data-bdel="${b.id}" style="width:100%;">Delete</button>
                     </div>
                   </div>
@@ -1269,37 +1286,37 @@
                   <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); gap:16px; margin-bottom:10px;">
                     <div>
                       <label class="muted">Format</label>
-                      <details class="multi-dd" style="margin-top:3px;">
-                        <summary><span id="fmt-label-${b.id}">${formats.length ? formats.join(", ") : "Select Format"}</span> <span>▾</span></summary>
+                      <details class="multi-dd ${isEditing ? "" : "is-locked"}" style="margin-top:3px;">
+                        <summary ${isEditing ? "" : `onclick="event.preventDefault();"`}><span id="fmt-label-${b.id}">${formats.length ? formats.join(", ") : "Select Format"}</span> <span>▾</span></summary>
                         <div class="multi-dd-menu">
-                          <label><input type="checkbox" data-bfmt="${b.id}" value="Audiobook" ${formats.includes("Audiobook") ? "checked" : ""} /> Audiobook</label>
-                          <label><input type="checkbox" data-bfmt="${b.id}" value="Ebook" ${formats.includes("Ebook") ? "checked" : ""} /> Ebook</label>
-                          <label><input type="checkbox" data-bfmt="${b.id}" value="Physical" ${formats.includes("Physical") ? "checked" : ""} /> Physical</label>
+                          <label><input type="checkbox" data-bfmt="${b.id}" value="Audiobook" ${formats.includes("Audiobook") ? "checked" : ""} ${dis} /> Audiobook</label>
+                          <label><input type="checkbox" data-bfmt="${b.id}" value="Ebook" ${formats.includes("Ebook") ? "checked" : ""} ${dis} /> Ebook</label>
+                          <label><input type="checkbox" data-bfmt="${b.id}" value="Physical" ${formats.includes("Physical") ? "checked" : ""} ${dis} /> Physical</label>
                         </div>
                       </details>
                     </div>
                     <div>
                       <label class="muted">At Bookstore</label>
-                      <input type="text" placeholder="Store / Platform" value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" />
+                      <input type="text" placeholder="Store / Platform" value="${b.whereBought || ""}" data-bwhere="${b.id}" style="margin-top:3px;" ${dis} />
                     </div>
                   </div>
 
                   <div class="grid-4" style="margin-bottom:12px;">
                     <div>
                       <label class="muted">Purchase Date</label>
-                      <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
+                      <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" ${dis} />
                     </div>
-                   <div>
+                    <div>
                       <label class="muted">Price</label>
-                      <input type="text" inputmode="decimal" placeholder="0" value="${formatCommaNumber(b.price, true)}" data-bprice="${b.id}" style="margin-top:3px;" />
+                      <input type="text" inputmode="decimal" placeholder="0" value="${formatCommaNumber(b.price, true)}" data-bprice="${b.id}" style="margin-top:3px;" ${dis} />
                     </div>
                     <div>
                       <label class="muted">Currency</label>
-                      <input type="text" placeholder="USD" value="${b.currency || ""}" data-bcurr="${b.id}" style="margin-top:3px;" />
+                      <input type="text" placeholder="USD" value="${b.currency || ""}" data-bcurr="${b.id}" style="margin-top:3px;" ${dis} />
                     </div>
                     <div>
                       <label class="muted">In VND</label>
-                      <input type="text" inputmode="numeric" placeholder="0" value="${formatCommaNumber(b.vndAmount, false)}" data-bvnd="${b.id}" style="margin-top:3px;" />
+                      <input type="text" inputmode="numeric" placeholder="0" value="${formatCommaNumber(b.vndAmount, false)}" data-bvnd="${b.id}" style="margin-top:3px;" ${dis} />
                     </div>
                   </div>
 
