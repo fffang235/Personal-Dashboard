@@ -161,6 +161,21 @@
       cursor: not-allowed;
       background: rgba(244, 232, 240, 0.72);
     }
+    .yearly-range {
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #B86CC9;
+    }
+    .yearly-range:focus {
+      outline: none;
+      box-shadow: none;
+    }
     
     textarea { min-height: 92px; resize: vertical; }
 
@@ -768,14 +783,17 @@ function linkedGoalsHtml(areaName) {
             <div class="radar-box" id="yearly-radar-box">${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.scores)}</div>
             <div>
               <h3>Area Scores (out of 10)</h3>
-              <div style="display:flex; flex-direction:column; gap:8px; max-height:420px; overflow-y:auto; padding-right:6px;">
-                ${y.areas.map((area, i) => `
-                  <div style="display:grid; grid-template-columns:minmax(0, 1fr) 110px 48px; gap:8px; align-items:center;">
-                    <span style="font-size:13px;"><b>${i + 1}.</b> ${area}</span>
-                    <input type="range" min="1" max="10" step="1" value="${y.scores[i] ?? 5}" data-yslider="${i}" />
-                    <input type="number" min="1" max="10" value="${y.scores[i] ?? 5}" data-ynum="${i}" style="padding:5px 8px; text-align:center;" />
-                  </div>
-                `).join("")}
+              <div style="display:flex; flex-direction:column; gap:6px; max-height:420px; overflow-y:auto; padding-right:4px;">
+                ${y.areas.map((area, i) => {
+                  const val = Math.max(1, Math.min(10, Number(y.scores[i] ?? 5)));
+                  return `
+                    <div style="display:grid; grid-template-columns:minmax(0, 1fr) 76px 42px; gap:6px; align-items:center;">
+                      <span style="font-size:12px; line-height:1.25;"><b>${i + 1}.</b> ${area}</span>
+                      <input type="range" class="yearly-range" min="1" max="10" step="1" value="${val}" data-yslider="${i}" />
+                      <input type="number" min="1" max="10" value="${val}" data-ynum="${i}" style="width:42px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
+                    </div>
+                  `;
+                }).join("")}
               </div>
               <div style="margin-top:10px;">
                 <button class="btn primary" id="y-save-scores">Save Scores</button>
