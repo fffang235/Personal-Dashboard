@@ -1163,6 +1163,19 @@
       return ["Ebook"];
     }
 
+    function formatCommaNumber(val, allowDecimal = false) {
+      const raw = String(val ?? "").replace(/[^\d.]/g, "");
+      if (!raw) return "";
+      if (!allowDecimal) {
+        const digits = raw.replace(/\./g, "");
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      }
+      const parts = raw.split(".");
+      const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      if (parts.length === 1) return intPart;
+      return `${intPart}.${parts.slice(1).join("").slice(0, 4)}`;
+    }
+
     function renderReading(root) {
       const r = state.reading;
       if (!Array.isArray(r.editingIds)) r.editingIds = [];
@@ -1276,9 +1289,9 @@
                       <label class="muted">Purchase Date</label>
                       <input type="date" value="${b.purchaseDate || ""}" data-bpdate="${b.id}" style="margin-top:3px;" />
                     </div>
-                    <div>
+                   <div>
                       <label class="muted">Price</label>
-                      <input type="text" inputmode="decimal" placeholder="0" value="${b.price ?? ""}" data-bprice="${b.id}" style="margin-top:3px;" />
+                      <input type="text" inputmode="decimal" placeholder="0" value="${formatCommaNumber(b.price, true)}" data-bprice="${b.id}" style="margin-top:3px;" />
                     </div>
                     <div>
                       <label class="muted">Currency</label>
@@ -1286,7 +1299,7 @@
                     </div>
                     <div>
                       <label class="muted">In VND</label>
-                      <input type="text" inputmode="numeric" placeholder="0" value="${b.vndAmount ?? ""}" data-bvnd="${b.id}" style="margin-top:3px;" />
+                      <input type="text" inputmode="numeric" placeholder="0" value="${formatCommaNumber(b.vndAmount, false)}" data-bvnd="${b.id}" style="margin-top:3px;" />
                     </div>
                   </div>
 
@@ -1421,11 +1434,31 @@
         });
       };
 
+      const bindCommaField = (selector, field, allowDecimal) => {
+        root.querySelectorAll(selector).forEach(inp => inp.oninput = () => {
+          const b = r.books.find(x => x.id === Number(inp.dataset[Object.keys(inp.dataset)[0]]));
+          if (!b) return;
+          const formatted = formatCommaNumber(inp.value, allowDecimal);
+          inp.value = formatted;
+          b[field] = formatted;
+          saveModule("reading");
+        });
+      };
+
+      const bindAddComma = (id, allowDecimal) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.oninput = () => { el.value = formatCommaNumber(el.value, allowDecimal); };
+      };
+
+      bindAddComma("book-price", true);
+      bindAddComma("book-vnd", false);
+
       bindField("[data-bpdate]", "purchaseDate", "str");
       bindField("[data-bwhere]", "whereBought", "str");
-      bindField("[data-bprice]", "price", "str");
+      bindCommaField("[data-bprice]", "price", true);
       bindField("[data-bcurr]", "currency", "upper");
-      bindField("[data-bvnd]", "vndAmount", "str");
+      bindCommaField("[data-bvnd]", "vndAmount", false);
 
       const bindPctUpdate = (selector, field, type) => {
         root.querySelectorAll(selector).forEach(inp => inp.oninput = () => {
