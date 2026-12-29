@@ -1083,37 +1083,140 @@
 
     function renderSpiritual(root) {
       const s = state.spiritual;
+      const deckOptions = s.decks.map(d => `<option value="${d}">${d}</option>`).join("");
+
       root.innerHTML = `
         <div class="card">
           <h2>Spiritual Life</h2>
-          <div class="grid-2" style="margin-bottom:12px;">
-            <div><label class="muted">Ba Zi / Four Pillars</label><input id="bazi-input" value="${s.bazi}" /></div>
-            <div><label class="muted">Chart / Astrology Notes</label><input id="zodiac-input" value="${s.zodiac}" /></div>
+          <p class="muted">Text-only deck & card logging (no card images) to keep IndexedDB fast and light.</p>
+
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+              <h3>Western Astrology</h3>
+              <label class="muted">Natal Chart / Birth Chart</label>
+              <textarea id="sp-natal" style="min-height:68px; margin-bottom:8px;" placeholder="Sun, Moon, Rising, placements...">${s.western.natalChart || ""}</textarea>
+              <label class="muted">Astrocartography</label>
+              <textarea id="sp-astrocarto" style="min-height:68px; margin-bottom:8px;" placeholder="Lines, relocation notes...">${s.western.astrocartography || ""}</textarea>
+              <label class="muted">Daily Energy / Vibe Check</label>
+              <input id="sp-daily-energy" value="${s.western.dailyEnergy || ""}" placeholder="e.g. Steady, reflective, low-friction" />
+            </div>
+
+            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+              <h3>Chinese Astrology</h3>
+              <label class="muted">八字 Four Pillars of Destiny</label>
+              <textarea id="sp-bazi" style="min-height:68px; margin-bottom:8px;" placeholder="Four Pillars notes...">${s.chinese.bazi || ""}</textarea>
+              <label class="muted">紫微斗數 Zi Wei Dou Shu</label>
+              <textarea id="sp-ziwei" style="min-height:68px; margin-bottom:8px;" placeholder="Palace & star notes...">${s.chinese.ziWei || ""}</textarea>
+              <label class="muted">Kinh Dịch (I Ching)</label>
+              <input id="sp-iching" value="${s.chinese.iChing || ""}" placeholder="Hexagram / changing lines..." />
+            </div>
+
+            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+              <h3>Cards Reading & Numerology</h3>
+              <label class="muted">Numerology</label>
+              <textarea id="sp-num" style="min-height:68px; margin-bottom:10px;" placeholder="Life Path, Personal Year, pinnacles...">${s.numerology || ""}</textarea>
+              <label class="muted">Saved Decks (names only)</label>
+              <div class="row" style="margin-top:6px; margin-bottom:8px;">
+                <input id="sp-new-deck" placeholder="Add deck name..." />
+                <button class="btn small" id="sp-add-deck">+ Deck</button>
+              </div>
+              <div class="pill-bar" style="margin-bottom:0;">
+                ${s.decks.map(d => `<span class="pill active">${d}</span>`).join("")}
+              </div>
+            </div>
           </div>
-          <div class="row" style="margin-bottom:12px;">
-            <input id="deck-input" placeholder="Add physical deck..." style="max-width:260px;" />
-            <button class="btn" id="add-deck">+ Add Deck</button>
-            <button class="btn primary" id="save-spirit-meta">Save Details</button>
+
+          <div style="margin-top:12px;">
+            <button class="btn primary" id="sp-save-systems">Save Systems</button>
           </div>
-          <div class="pill-bar">${s.decks.map(d => `<span class="pill active">${d}</span>`).join("")}</div>
-          <h3>Pull Journal</h3>
+        </div>
+
+        <div class="card">
+          <h3>Card & Reading Log (Question · Deck · Card Names)</h3>
           <div class="grid-3" style="margin-bottom:10px;">
-            <select id="sp-type"><option>Tarot</option><option>Oracle</option><option>Ba Zi</option><option>Astrology</option></select>
-            <input id="sp-q" placeholder="Question..." />
-            <input id="sp-ans" placeholder="Pull / message..." />
+            <select id="sp-type">
+              <option value="Tarot">Tarot</option>
+              <option value="Oracle">Oracle</option>
+              <option value="Daily Energy">Daily Energy</option>
+              <option value="Numerology">Numerology</option>
+              <option value="八字 Four Pillars of Destiny">八字 Four Pillars of Destiny</option>
+              <option value="紫微斗數 Zi Wei Dou Shu">紫微斗數 Zi Wei Dou Shu</option>
+              <option value="Kinh Dịch (I Ching)">Kinh Dịch (I Ching)</option>
+              <option value="Natal / Astrocartography">Natal / Astrocartography</option>
+            </select>
+            <select id="sp-deck">
+              ${deckOptions}
+              <option value="No Deck / System Note">No Deck / System Note</option>
+            </select>
+            <input id="sp-cards" placeholder="Card name(s), e.g. 19 The Sun, Page of Flowers (rev)" />
           </div>
-          <button class="btn primary" id="add-sp" style="margin-bottom:12px;">+ Log Entry</button>
-          ${s.journal.map(j => `<div class="list-item"><div><b>[${j.type}]</b> ${j.q} — <span class="muted">${j.ans}</span></div><span class="muted">${j.date}</span></div>`).join("")}
+          <div class="grid-2" style="margin-bottom:10px;">
+            <input id="sp-question" placeholder="Ask your question..." />
+            <input id="sp-notes" placeholder="Short takeaway / reflection..." />
+          </div>
+          <button class="btn primary" id="sp-add-log" style="margin-bottom:12px;">+ Log Reading</button>
+
+          ${s.journal.map(j => `
+            <div class="list-item">
+              <div style="flex:1;">
+                <b>[${j.type}]</b> ${j.question || "No question"}
+                <div class="muted" style="margin-top:3px;">
+                  Deck: <b>${j.deck || "-"}</b>${j.cards ? ` · Cards: <b>${j.cards}</b>` : ""}
+                </div>
+                ${j.notes ? `<div class="muted" style="margin-top:3px;">${j.notes}</div>` : ""}
+              </div>
+              <div class="row">
+                <span class="muted">${j.date}</span>
+                <button class="btn small danger" data-spdel="${j.id}">Delete</button>
+              </div>
+            </div>
+          `).join("") || `<p class="muted">No readings logged yet.</p>`}
         </div>
       `;
-      document.getElementById("add-deck").onclick = () => { const d = document.getElementById("deck-input").value.trim(); if (!d) return; s.decks.push(d); saveModule("spiritual"); renderSpiritual(root); };
-      document.getElementById("save-spirit-meta").onclick = () => { s.bazi = document.getElementById("bazi-input").value.trim(); s.zodiac = document.getElementById("zodiac-input").value.trim(); saveModule("spiritual"); };
-      document.getElementById("add-sp").onclick = () => {
-        const q = document.getElementById("sp-q").value.trim();
-        if (!q) return;
-        s.journal.unshift({ id: Date.now(), type: document.getElementById("sp-type").value, q, ans: document.getElementById("sp-ans").value.trim(), date: new Date().toISOString().slice(0, 10) });
-        saveModule("spiritual"); renderSpiritual(root);
+
+      document.getElementById("sp-add-deck").onclick = () => {
+        const name = document.getElementById("sp-new-deck").value.trim();
+        if (!name || s.decks.includes(name)) return;
+        s.decks.push(name);
+        saveModule("spiritual");
+        renderSpiritual(root);
       };
+
+      document.getElementById("sp-save-systems").onclick = () => {
+        s.western.natalChart = document.getElementById("sp-natal").value;
+        s.western.astrocartography = document.getElementById("sp-astrocarto").value;
+        s.western.dailyEnergy = document.getElementById("sp-daily-energy").value.trim();
+        s.chinese.bazi = document.getElementById("sp-bazi").value;
+        s.chinese.ziWei = document.getElementById("sp-ziwei").value;
+        s.chinese.iChing = document.getElementById("sp-iching").value.trim();
+        s.numerology = document.getElementById("sp-num").value;
+        saveModule("spiritual");
+      };
+
+      document.getElementById("sp-add-log").onclick = () => {
+        const question = document.getElementById("sp-question").value.trim();
+        const cards = document.getElementById("sp-cards").value.trim();
+        if (!question && !cards) return;
+        s.journal.unshift({
+          id: Date.now(),
+          type: document.getElementById("sp-type").value,
+          deck: document.getElementById("sp-deck").value,
+          cards,
+          question,
+          notes: document.getElementById("sp-notes").value.trim(),
+          date: new Date().toISOString().slice(0, 10)
+        });
+        saveModule("spiritual");
+        renderSpiritual(root);
+      };
+
+      root.querySelectorAll("[data-spdel]").forEach(btn => {
+        btn.onclick = () => {
+          s.journal = s.journal.filter(x => x.id !== Number(btn.dataset.spdel));
+          saveModule("spiritual");
+          renderSpiritual(root);
+        };
+      });
     }
 
     function renderDiary(root) {
