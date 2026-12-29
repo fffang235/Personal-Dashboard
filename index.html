@@ -492,10 +492,10 @@
           "Languages",
           "Mental Health",
           "Physical Health",
-          "Friendship & Family",
+          "Relationship",
           "Love",
           "Travel",
-          "Experiences & Joy",
+          "Experiences",
           "Habits",
           "Spirituality",
           "Others"
@@ -780,7 +780,11 @@ function linkedGoalsHtml(areaName) {
       const e = state.experiences;
       if (!y.areas.includes(y.activeAreaTab)) y.activeAreaTab = y.areas[0];
       const activeArea = y.activeAreaTab;
-      const isExpTab = activeArea === "Experiences & Joy";
+      const displayLabel = activeArea === "Relationship"
+        ? "Relationship (Friendship & Family)"
+        : activeArea === "Experiences"
+          ? "Experiences & Joy"
+          : activeArea;
       const areaGoals = y.goals.filter(g => g.area === activeArea);
 
       root.innerHTML = `
@@ -820,31 +824,17 @@ function linkedGoalsHtml(areaName) {
             ${y.areas.map((area, i) => `<button class="pill ${activeArea === area ? "active" : ""}" data-yarea="${area}">${i + 1}. ${area}</button>`).join("")}
           </div>
 
-          ${isExpTab ? `
-            <p class="muted" style="margin-bottom:10px;">Linked directly with <b>Experiences & Joy → Bucket List</b>. Changes sync both ways.</p>
-            <div class="row" style="margin-bottom:10px;">
-              <input id="y-bucket-input" placeholder="Add a bucket list item..." />
-              <button class="btn primary" id="y-bucket-add">+ Add</button>
+          <p class="muted" style="margin-bottom:10px;">Goals for <b>${displayLabel}</b>.</p>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="y-goal-input" placeholder="Add a goal for ${displayLabel}..." />
+            <button class="btn primary" id="y-goal-add">+ Add</button>
+          </div>
+          ${areaGoals.map(g => `
+            <div class="list-item">
+              <label class="row"><input type="checkbox" ${g.done ? "checked" : ""} data-ygid="${g.id}" style="width:auto;" /> <span>${g.title}</span></label>
+              <button class="btn small danger" data-ygdel="${g.id}">Delete</button>
             </div>
-            ${e.bucket.map(b => `
-              <div class="list-item">
-                <label class="row"><input type="checkbox" ${b.done ? "checked" : ""} data-ybid="${b.id}" style="width:auto;" /> <span>${b.title}</span></label>
-                <button class="btn small danger" data-ybdel="${b.id}">Delete</button>
-              </div>
-            `).join("") || `<p class="muted">No bucket list items yet.</p>`}
-          ` : `
-            <p class="muted" style="margin-bottom:10px;">Goals for <b>${activeArea}</b> (also linked inside its matching sidebar tab if available).</p>
-            <div class="row" style="margin-bottom:10px;">
-              <input id="y-goal-input" placeholder="Add a goal for ${activeArea}..." />
-              <button class="btn primary" id="y-goal-add">+ Add</button>
-            </div>
-            ${areaGoals.map(g => `
-              <div class="list-item">
-                <label class="row"><input type="checkbox" ${g.done ? "checked" : ""} data-ygid="${g.id}" style="width:auto;" /> <span>${g.title}</span></label>
-                <button class="btn small danger" data-ygdel="${g.id}">Delete</button>
-              </div>
-            `).join("") || `<p class="muted">No goals in ${activeArea} yet.</p>`}
-          `}
+          `).join("") || `<p class="muted">No goals in ${displayLabel} yet.</p>`}
         </div>
       `;
 
@@ -883,41 +873,22 @@ function linkedGoalsHtml(areaName) {
         renderYearly(root);
       });
 
-      if (isExpTab) {
-        document.getElementById("y-bucket-add").onclick = () => {
-          const title = document.getElementById("y-bucket-input").value.trim();
-          if (!title) return;
-          e.bucket.unshift({ id: Date.now(), title, done: false });
-          saveModule("experiences");
-          renderYearly(root);
-        };
-        root.querySelectorAll("[data-ybid]").forEach(cb => cb.onchange = () => {
-          const item = e.bucket.find(x => x.id === Number(cb.dataset.ybid));
-          if (item) { item.done = cb.checked; saveModule("experiences"); }
-        });
-        root.querySelectorAll("[data-ybdel]").forEach(btn => btn.onclick = () => {
-          e.bucket = e.bucket.filter(x => x.id !== Number(btn.dataset.ybdel));
-          saveModule("experiences");
-          renderYearly(root);
-        });
-      } else {
-        document.getElementById("y-goal-add").onclick = () => {
-          const title = document.getElementById("y-goal-input").value.trim();
-          if (!title) return;
-          y.goals.unshift({ id: Date.now(), area: activeArea, title, done: false });
-          saveModule("yearly");
-          renderYearly(root);
-        };
-        root.querySelectorAll("[data-ygid]").forEach(cb => cb.onchange = () => {
-          const item = y.goals.find(x => x.id === Number(cb.dataset.ygid));
-          if (item) { item.done = cb.checked; saveModule("yearly"); }
-        });
-        root.querySelectorAll("[data-ygdel]").forEach(btn => btn.onclick = () => {
-          y.goals = y.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
-          saveModule("yearly");
-          renderYearly(root);
-        });
-      }
+     document.getElementById("y-goal-add").onclick = () => {
+        const title = document.getElementById("y-goal-input").value.trim();
+        if (!title) return;
+        y.goals.unshift({ id: Date.now(), area: activeArea, title, done: false });
+        saveModule("yearly");
+        renderYearly(root);
+      };
+      root.querySelectorAll("[data-ygid]").forEach(cb => cb.onchange = () => {
+        const item = y.goals.find(x => x.id === Number(cb.dataset.ygid));
+        if (item) { item.done = cb.checked; saveModule("yearly"); }
+      });
+      root.querySelectorAll("[data-ygdel]").forEach(btn => btn.onclick = () => {
+        y.goals = y.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
+        saveModule("yearly");
+        renderYearly(root);
+      });
     }
 
     function renderTodo(root) {
