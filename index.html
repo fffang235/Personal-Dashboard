@@ -439,11 +439,31 @@
         books: [{ id: 1, title: "Howl's Moving Castle", author: "Diana Wynne Jones", status: "reading", kobo: 65, paper: 0, audioMin: 180 }]
       },
       spiritual: {
-        bazi: "Ba Zi notes",
-        zodiac: "Personal chart notes",
-        decks: ["Disney Alice Tiny Deck", "Oracle Deck"],
-        journal: [{ id: 1, type: "Tarot", q: "Energy for the week?", ans: "Stay grounded and rest well.", date: new Date().toISOString().slice(0, 10) }]
-      },
+  western: {
+    natalChart: "",
+    astrocartography: "",
+    dailyEnergy: "Grounded, slow-paced, low-noise"
+  },
+  chinese: {
+    bazi: "八字 Four Pillars of Destiny notes",
+    ziWei: "紫微斗數 Zi Wei Dou Shu notes",
+    iChing: "Kinh Dịch (I Ching) notes"
+  },
+  numerology: "Life Path / Personal Year notes",
+  decks: ["Disney Alice Tiny Deck", "Alice in Wonderland Deck", "Oracle Deck"],
+  journal: [
+    {
+      id: 1,
+      system: "Cards Reading",
+      type: "Tarot",
+      deck: "Disney Alice Tiny Deck",
+      cards: "King of Flowers",
+      question: "What is the energy for today?",
+      notes: "Text-only log to keep IndexedDB light.",
+      date: new Date().toISOString().slice(0, 10)
+    }
+  ]
+}
       diary: {
         entries: []
       }
@@ -456,10 +476,20 @@
       for (const item of NAV_ITEMS) {
         if (item.id === "backup") continue;
         const saved = await StorageAdapter.get(item.id, null);
-        state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
+        if (item.id === "spiritual") {
+          state.spiritual = {
+            ...structuredClone(DEFAULTS.spiritual),
+            ...(saved || {}),
+            western: { ...structuredClone(DEFAULTS.spiritual.western), ...(saved?.western || {}) },
+            chinese: { ...structuredClone(DEFAULTS.spiritual.chinese), ...(saved?.chinese || {}) },
+            decks: Array.isArray(saved?.decks) && saved.decks.length ? saved.decks : structuredClone(DEFAULTS.spiritual.decks),
+            journal: Array.isArray(saved?.journal) ? saved.journal : structuredClone(DEFAULTS.spiritual.journal)
+          };
+        } else {
+          state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
+        }
       }
     }
-
     function renderNav() {
       const html = NAV_ITEMS.map(item =>
         `<button class="nav-btn ${item.id === activeTab ? "active" : ""}" data-tab="${item.id}">${item.label}</button>`
