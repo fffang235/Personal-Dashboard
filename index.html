@@ -1,24 +1,23 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#F3E6F4" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Pastel OS — Personal Life Planner</title>
+  <title>Phuong’s Life Dashboard</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --bg-grad: linear-gradient(135deg, #F8F2FA 0%, #F3E6F4 52%, #FCEEF3 100%);
-      --glass: rgba(255, 255, 255, 0.68);
-      --glass-strong: rgba(255, 255, 255, 0.86);
-      --glass-border: rgba(255, 255, 255, 0.9);
+      --glass: rgba(255, 255, 255, 0.7);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.92);
       --text-main: #4A3550;
       --text-muted: #7C6382;
       --accent-1: #C99AD8;
       --accent-2: #E3A7C4;
-      --accent-soft: rgba(201, 154, 216, 0.22);
       --radius: 20px;
     }
 
@@ -33,14 +32,10 @@
       overflow-x: hidden;
     }
 
-    .app {
-      display: grid;
-      grid-template-columns: 236px minmax(0, 1fr);
-      min-height: 100dvh;
-    }
+    .app { display: grid; grid-template-columns: 244px minmax(0, 1fr); min-height: 100dvh; }
 
     .sidebar {
-      padding: 20px 14px;
+      padding: 18px 12px;
       background: var(--glass);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -53,35 +48,22 @@
       height: 100dvh;
     }
 
-    .brand {
-      font-weight: 700;
-      font-size: 16px;
-      padding: 6px 12px 14px;
-      letter-spacing: -0.01em;
-    }
-
-    #nav-desktop {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      overflow-y: auto;
-    }
+    .brand { font-weight: 700; font-size: 15px; padding: 6px 12px 12px; letter-spacing: -0.01em; }
+    #nav-desktop { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
 
     .nav-btn {
       border: 0;
       background: transparent;
       color: var(--text-muted);
       text-align: left;
-      padding: 10px 14px;
-      border-radius: 14px;
-      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 13px;
+      font-size: 13.5px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
       width: 100%;
-      transition: background 0.15s ease, color 0.15s ease;
     }
-
     .nav-btn:hover { background: rgba(201, 154, 216, 0.18); color: var(--text-main); }
     .nav-btn.active {
       background: linear-gradient(135deg, rgba(201, 154, 216, 0.36), rgba(227, 167, 196, 0.36));
@@ -93,18 +75,12 @@
       margin-top: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(124, 99, 130, 0.15);
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(124, 99, 130, 0.16);
     }
 
-    .main {
-      padding: 24px;
-      max-width: 1180px;
-      width: 100%;
-      margin: 0 auto;
-      min-width: 0;
-    }
+    .main { padding: 24px; max-width: 1200px; width: 100%; margin: 0 auto; min-width: 0; }
 
     .card {
       background: var(--glass);
@@ -126,42 +102,43 @@
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 
     .btn {
       border: 1px solid rgba(124, 99, 130, 0.22);
       background: var(--glass-strong);
       color: var(--text-main);
-      padding: 9px 14px;
+      padding: 8px 13px;
       border-radius: 12px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
     }
-    .btn.primary {
-      border: 0;
-      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-      color: #fff;
-    }
-    .btn.small { padding: 6px 10px; font-size: 12px; }
+    .btn.primary { border: 0; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; }
+    .btn.small { padding: 5px 10px; font-size: 12px; }
     .btn.danger { color: #8f2d4b; border-color: rgba(143, 45, 75, 0.25); }
+
+    .flag-btn.green.active { background: #2e8b57; color: #fff; border-color: transparent; }
+    .flag-btn.grey.active { background: #6f6a75; color: #fff; border-color: transparent; }
+    .flag-btn.red.active { background: #b84a62; color: #fff; border-color: transparent; }
 
     input, select, textarea {
       width: 100%;
       padding: 9px 12px;
       border-radius: 12px;
       border: 1px solid rgba(124, 99, 130, 0.25);
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.86);
       color: var(--text-main);
       font-family: inherit;
       font-size: 13px;
     }
-    textarea { min-height: 84px; resize: vertical; }
+    textarea { min-height: 92px; resize: vertical; }
 
-    .pill-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .pill-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .pill {
       border: 1px solid rgba(124, 99, 130, 0.2);
-      background: rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.68);
       color: var(--text-muted);
       padding: 5px 11px;
       border-radius: 999px;
@@ -169,24 +146,10 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .pill.active {
-      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-      color: #fff;
-      border-color: transparent;
-    }
+    .pill.active { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; border-color: transparent; }
 
-    .progress-track {
-      height: 9px;
-      border-radius: 999px;
-      background: rgba(124, 99, 130, 0.14);
-      overflow: hidden;
-      margin-top: 6px;
-    }
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-      border-radius: 999px;
-    }
+    .progress-track { height: 9px; border-radius: 999px; background: rgba(124, 99, 130, 0.14); overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); border-radius: 999px; }
 
     .list-item {
       display: flex;
@@ -195,53 +158,31 @@
       justify-content: space-between;
       padding: 10px 12px;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.88);
       margin-bottom: 8px;
     }
 
-    .timeline-wrap {
-      overflow-x: auto;
-      padding-bottom: 8px;
-    }
-    .timeline-grid {
-      display: grid;
-      grid-template-columns: repeat(18, minmax(78px, 1fr));
-      gap: 6px;
-      min-width: 1120px;
-    }
-    .slot {
-      background: rgba(255, 255, 255, 0.65);
-      border: 1px solid rgba(124, 99, 130, 0.18);
-      border-radius: 12px;
-      padding: 8px;
-      min-height: 76px;
-      font-size: 11px;
-    }
+    .timeline-wrap { overflow-x: auto; padding-bottom: 8px; }
+    .timeline-grid { display: grid; grid-template-columns: repeat(18, minmax(78px, 1fr)); gap: 6px; min-width: 1120px; }
+    .slot { background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(124, 99, 130, 0.18); border-radius: 12px; padding: 8px; min-height: 76px; font-size: 11px; }
     .slot-hour { font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
 
-    .thumb {
-      width: 100%;
-      max-height: 190px;
-      object-fit: cover;
-      border-radius: 12px;
-      margin-top: 8px;
-    }
-
+    .thumb { width: 100%; max-height: 190px; object-fit: cover; border-radius: 12px; margin-top: 8px; }
     .radar-box { display: flex; justify-content: center; align-items: center; }
     .bottom-nav { display: none; }
 
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       .app { grid-template-columns: 1fr; padding-bottom: 78px; }
       .sidebar { display: none; }
       .main { padding: 14px; }
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
       .bottom-nav {
         display: flex;
         position: fixed;
         left: 0; right: 0; bottom: 0;
         padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-        background: rgba(255, 255, 255, 0.9);
+        background: rgba(255, 255, 255, 0.92);
         backdrop-filter: blur(18px);
         border-top: 1px solid var(--glass-border);
         gap: 4px;
@@ -254,39 +195,44 @@
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar" aria-label="Điều hướng chính">
-      <div class="brand">Pastel OS</div>
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">Phuong’s Life Dashboard</div>
       <div id="nav-desktop"></div>
       <div class="sidebar-footer">
         <button class="btn" id="btn-export">Export JSON</button>
         <button class="btn" id="btn-import">Import JSON</button>
-        <button class="btn danger" id="btn-reset">Reset dữ liệu</button>
+        <button class="btn danger" id="btn-reset">Reset Data</button>
         <input type="file" id="import-file" accept="application/json" hidden />
       </div>
     </aside>
 
     <main class="main">
       <div id="view-root"></div>
-      <div class="status" id="storage-status">Đang khởi tạo IndexedDB...</div>
+      <div class="status" id="storage-status">Initializing IndexedDB...</div>
     </main>
   </div>
 
-  <nav class="bottom-nav" id="nav-mobile" aria-label="Điều hướng di động"></nav>
+  <nav class="bottom-nav" id="nav-mobile" aria-label="Mobile navigation"></nav>
 
   <script>
     const NAV_ITEMS = [
       { id: "radar", label: "Main Radar" },
       { id: "yearly", label: "Yearly Goal" },
-      { id: "todo", label: "To-Do" },
+      { id: "todo", label: "TO DO LIST" },
+      { id: "physical", label: "Physical Health" },
+      { id: "mental", label: "Mental Health" },
+      { id: "career", label: "Career & Work" },
+      { id: "finance", label: "Finance" },
+      { id: "relationships", label: "Relationships" },
+      { id: "development", label: "Self Development" },
+      { id: "experiences", label: "Experiences & Joy" },
       { id: "reading", label: "Reading" },
-      { id: "gym", label: "Gym (JPG)" },
-      { id: "mood", label: "Mood & Body" },
-      { id: "spirit", label: "Tâm linh" },
-      { id: "diary", label: "Diary (JPG)" },
+      { id: "spiritual", label: "Spiritual Life" },
+      { id: "diary", label: "Diary" },
       { id: "backup", label: "Backup" }
     ];
 
-    const DB_NAME = "pastel_os_db";
+    const DB_NAME = "phuongs_life_dashboard_db";
     const DB_VERSION = 1;
     const STORE_NAME = "records";
 
@@ -298,9 +244,7 @@
           const req = indexedDB.open(DB_NAME, DB_VERSION);
           req.onupgradeneeded = () => {
             const db = req.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-              db.createObjectStore(STORE_NAME, { keyPath: "key" });
-            }
+            if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "key" });
           };
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);
@@ -337,9 +281,10 @@
         try { localStorage.setItem(DB_NAME + ":" + key, JSON.stringify(value)); } catch (_) {}
       },
       async exportAll() {
-        const keys = NAV_ITEMS.map(n => n.id);
         const out = { exportedAt: new Date().toISOString() };
-        for (const k of keys) out[k] = await this.get(k, null);
+        for (const item of NAV_ITEMS) {
+          if (item.id !== "backup") out[item.id] = await this.get(item.id, null);
+        }
         return out;
       },
       async importAll(data) {
@@ -360,7 +305,6 @@
       }
     };
 
-    // Nén ảnh bất kỳ sang JPG để giữ IndexedDB gọn nhẹ
     async function fileToCompressedJpg(file, maxSide = 960, quality = 0.78) {
       const dataUrl = await new Promise((resolve, reject) => {
         const r = new FileReader();
@@ -380,6 +324,11 @@
       canvas.height = Math.max(1, Math.round(img.height * scale));
       canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/jpeg", quality);
+    }
+
+    function countWords(text) {
+      const trimmed = (text || "").trim();
+      return trimmed ? trimmed.split(/\s+/).length : 0;
     }
 
     function radarSvg(labels, values, prevValues = null) {
@@ -426,43 +375,74 @@
       yearly: {
         areas: ["Finance", "Career", "Education", "Love", "Friendship", "Family", "Health", "Personal Growth", "Others"],
         scores: [7, 7, 8, 8, 7, 7, 8, 8, 6],
-        goals: [{ id: 1, area: "Education", title: "Hoàn thành mục tiêu học tập năm", done: false }],
-        bucket: [{ id: 1, title: "Chuyến đi mơ ước tiếp theo", done: false }]
+        goals: [{ id: 1, area: "Education", title: "Finish yearly academic milestones", done: false }],
+        bucket: [{ id: 1, title: "Plan next dream trip", done: false }]
       },
       todo: {
         date: new Date().toISOString().slice(0, 10),
         tasks: [
-          { id: 1, title: "Walk / Cardio", hour: 8, done: false },
-          { id: 2, title: "Deep work / Đọc sách", hour: 10, done: false },
-          { id: 3, title: "Gym / Strength", hour: 17, done: false }
+          { id: 1, title: "Morning walk / steps", hour: 8, done: false },
+          { id: 2, title: "Deep work / Reading", hour: 10, done: false },
+          { id: 3, title: "Strength training", hour: 17, done: false }
         ]
       },
-      reading: {
-        tab: "reading",
-        books: [
-          { id: 1, title: "Howl's Moving Castle", author: "Diana Wynne Jones", status: "reading", kobo: 65, paper: 0, audioMin: 180 }
-        ]
-      },
-      gym: {
-        category: "All",
-        logs: [
-          { id: 1, name: "Pull-up / Lat", category: "Calisthenics", primary: "Back", secondary: "Biceps", sets: 4, reps: 3, weight: -18, unit: "assisted", duration: 0, photo: "" }
-        ]
-      },
-      mood: {
+      physical: {
         sleepHours: 7.5,
         waterGlasses: 6,
         waterLiters: 1.5,
-        cycleDay: 14,
-        moon: "Trăng tròn",
-        moods: ["Bình yên", "Tập trung"],
-        note: ""
+        foodLog: "Pre-workout meal, post-workout protein, non-spicy dishes",
+        category: "All",
+        exercises: [
+          { id: 1, name: "Assisted Pull-up", category: "Calisthenics", primary: "Back", secondary: "Biceps", weight: -18, photo: "" }
+        ]
       },
-      spirit: {
-        bazi: "Đinh Mão / Kỷ Dậu",
-        zodiac: "Tử vi cá nhân",
-        decks: ["Disney Alice Tiny Deck", "Oracle nháp"],
-        journal: [{ id: 1, type: "Tarot", q: "Năng lượng tuần này?", ans: "Giữ nhịp đều, ưu tiên phục hồi.", date: new Date().toISOString().slice(0, 10) }]
+      mental: {
+        meditateMinutes: 10,
+        therapistNote: "No session scheduled yet",
+        moodScore: 7,
+        moodReason: "Steady routine and clear focus",
+        moodJournal: "",
+        logs: []
+      },
+      career: {
+        enabled: true,
+        modeNote: "Optional / flexible — no fixed goal set yet",
+        items: []
+      },
+      finance: {
+        earned: 0,
+        plannedSavings: 0,
+        timeframeMonths: 12,
+        savedSoFar: 0,
+        notes: ""
+      },
+      relationships: {
+        boundaries: "Protect energy, keep clear expectations, no guilt for taking space.",
+        contacts: [
+          { id: 1, name: "Sample Contact", circle: "Friends", flag: "grey", log: "Friendly acquaintance, low-pressure chats." }
+        ]
+      },
+      development: {
+        knowledge: [
+          { id: 1, topic: "Narrative pacing", source: "Book / Page / Quote / IG", note: "Keep notes concise." }
+        ],
+        traitsDevelop: "Boundaries, patience",
+        traitsKeep: "Curiosity, honesty",
+        traitsImproveDrop: "Overcommitting, perfectionism"
+      },
+      experiences: {
+        tried: [{ id: 1, title: "Horseback riding lesson", note: "Posting trot practice" }],
+        bucket: [{ id: 1, title: "Stargazing retreat", done: false }]
+      },
+      reading: {
+        tab: "reading",
+        books: [{ id: 1, title: "Howl's Moving Castle", author: "Diana Wynne Jones", status: "reading", kobo: 65, paper: 0, audioMin: 180 }]
+      },
+      spiritual: {
+        bazi: "Ba Zi notes",
+        zodiac: "Personal chart notes",
+        decks: ["Disney Alice Tiny Deck", "Oracle Deck"],
+        journal: [{ id: 1, type: "Tarot", q: "Energy for the week?", ans: "Stay grounded and rest well.", date: new Date().toISOString().slice(0, 10) }]
       },
       diary: {
         entries: []
@@ -491,26 +471,31 @@
       });
     }
 
-    function setStatus(msg) {
-      document.getElementById("storage-status").textContent = msg;
-    }
-
+    function setStatus(msg) { document.getElementById("storage-status").textContent = msg; }
     async function saveModule(key) {
       await StorageAdapter.set(key, state[key]);
-      setStatus(`Đã lưu ${key} vào IndexedDB (${new Date().toLocaleTimeString("vi-VN")}).`);
+      setStatus(`Saved ${key} to IndexedDB (${new Date().toLocaleTimeString("en-US")}).`);
     }
 
     function renderView() {
       const root = document.getElementById("view-root");
-      if (activeTab === "radar") return renderRadar(root);
-      if (activeTab === "yearly") return renderYearly(root);
-      if (activeTab === "todo") return renderTodo(root);
-      if (activeTab === "reading") return renderReading(root);
-      if (activeTab === "gym") return renderGym(root);
-      if (activeTab === "mood") return renderMood(root);
-      if (activeTab === "spirit") return renderSpirit(root);
-      if (activeTab === "diary") return renderDiary(root);
-      return renderBackup(root);
+      const map = {
+        radar: renderRadar,
+        yearly: renderYearly,
+        todo: renderTodo,
+        physical: renderPhysical,
+        mental: renderMental,
+        career: renderCareer,
+        finance: renderFinance,
+        relationships: renderRelationships,
+        development: renderDevelopment,
+        experiences: renderExperiences,
+        reading: renderReading,
+        spiritual: renderSpiritual,
+        diary: renderDiary,
+        backup: renderBackup
+      };
+      (map[activeTab] || renderRadar)(root);
     }
 
     function renderRadar(root) {
@@ -519,10 +504,10 @@
       root.innerHTML = `
         <div class="card">
           <h2>Main Radar</h2>
-          <p class="muted">Biểu đồ cân bằng cuộc sống — kéo thanh trượt để cập nhật điểm 1–10.</p>
+          <p class="muted">Life balance spider web — adjust sliders (1–10) and compare with previous period.</p>
           <div class="pill-bar">
             ${ranges.map(rg => `<button class="pill ${r.range === rg ? "active" : ""}" data-range="${rg}">${rg}</button>`).join("")}
-            <button class="pill ${r.comparePrev ? "active" : ""}" id="toggle-prev">So sánh kỳ trước</button>
+            <button class="pill ${r.comparePrev ? "active" : ""}" id="toggle-prev">Compare Previous</button>
           </div>
           <div class="grid-2">
             <div class="radar-box">${radarSvg(r.axes, r.current, r.comparePrev ? r.previous : null)}</div>
@@ -531,15 +516,15 @@
                 <div style="margin-bottom:10px;">
                   <div class="row" style="justify-content:space-between;">
                     <strong>${ax}</strong>
-                    <span class="muted">Hiện tại: ${r.current[i]} | Kỳ trước: ${r.previous[i]}</span>
+                    <span class="muted">Current: ${r.current[i]} | Previous: ${r.previous[i]}</span>
                   </div>
                   <input type="range" min="1" max="10" value="${r.current[i]}" data-idx="${i}" class="radar-slider" />
                 </div>
               `).join("")}
               <div class="row" style="margin-top:12px;">
-                <input id="new-axis" placeholder="Thêm khía cạnh mới..." style="max-width:220px;" />
-                <button class="btn" id="add-axis">+ Thêm trục</button>
-                <button class="btn primary" id="save-radar">Lưu Radar</button>
+                <input id="new-axis" placeholder="Add new axis..." style="max-width:220px;" />
+                <button class="btn" id="add-axis">+ Add Axis</button>
+                <button class="btn primary" id="save-radar">Save Radar</button>
               </div>
             </div>
           </div>
@@ -568,16 +553,16 @@
           <div class="grid-2">
             <div class="radar-box">${radarSvg(y.areas, y.scores)}</div>
             <div>
-              <h3>Checklist mục tiêu năm</h3>
+              <h3>Yearly Goals Checklist</h3>
               <div class="row" style="margin-bottom:10px;">
                 <select id="goal-area" style="max-width:160px;">${y.areas.map(a => `<option>${a}</option>`).join("")}</select>
-                <input id="goal-title" placeholder="Mục tiêu năm..." />
-                <button class="btn primary" id="add-goal">Thêm</button>
+                <input id="goal-title" placeholder="New yearly goal..." />
+                <button class="btn primary" id="add-goal">Add</button>
               </div>
               ${y.goals.map(g => `
                 <div class="list-item">
                   <label class="row"><input type="checkbox" ${g.done ? "checked" : ""} data-gid="${g.id}" style="width:auto;" /> <span><b>[${g.area}]</b> ${g.title}</span></label>
-                  <button class="btn small danger" data-gdel="${g.id}">Xóa</button>
+                  <button class="btn small danger" data-gdel="${g.id}">Delete</button>
                 </div>
               `).join("")}
             </div>
@@ -586,13 +571,13 @@
         <div class="card">
           <h3>Bucket List</h3>
           <div class="row" style="margin-bottom:10px;">
-            <input id="bucket-title" placeholder="Điều muốn làm trong đời..." />
-            <button class="btn primary" id="add-bucket">Thêm</button>
+            <input id="bucket-title" placeholder="Add a bucket list item..." />
+            <button class="btn primary" id="add-bucket">Add</button>
           </div>
           ${y.bucket.map(b => `
             <div class="list-item">
               <label class="row"><input type="checkbox" ${b.done ? "checked" : ""} data-bid="${b.id}" style="width:auto;" /> <span>${b.title}</span></label>
-              <button class="btn small danger" data-bdel="${b.id}">Xóa</button>
+              <button class="btn small danger" data-bdel="${b.id}">Delete</button>
             </div>
           `).join("")}
         </div>
@@ -634,37 +619,32 @@
         <div class="card">
           <div class="row" style="justify-content:space-between; margin-bottom:10px;">
             <div>
-              <h2>To-Do & Horizontal Timeline</h2>
-              <p class="muted">Checklist phía trên đồng bộ trạng thái với khung giờ 06:00–23:00 bên dưới.</p>
+              <h2>TO DO LIST</h2>
+              <p class="muted">Checklist synced with the horizontal 06:00–23:00 timeline.</p>
             </div>
             <input type="date" id="todo-date" value="${t.date}" style="max-width:170px;" />
           </div>
           <div class="row" style="margin-bottom:12px;">
-            <input id="todo-title" placeholder="Việc cần làm..." />
+            <input id="todo-title" placeholder="Task title..." />
             <select id="todo-hour" style="max-width:120px;">
               ${hours.map(h => `<option value="${h}">${String(h).padStart(2, "0")}:00</option>`).join("")}
             </select>
-            <button class="btn primary" id="add-todo">Thêm</button>
+            <button class="btn primary" id="add-todo">Add</button>
           </div>
           ${t.tasks.map(task => `
             <div class="list-item">
               <label class="row"><input type="checkbox" ${task.done ? "checked" : ""} data-tid="${task.id}" style="width:auto;" /> <span><b>${String(task.hour).padStart(2, "0")}:00</b> — ${task.title}</span></label>
-              <button class="btn small danger" data-tdel="${task.id}">Xóa</button>
+              <button class="btn small danger" data-tdel="${task.id}">Delete</button>
             </div>
           `).join("")}
         </div>
         <div class="card">
-          <h3>Timeline ngang (06:00–23:00)</h3>
+          <h3>Horizontal Timeline (06:00–23:00)</h3>
           <div class="timeline-wrap">
             <div class="timeline-grid">
               ${hours.map(h => {
                 const items = t.tasks.filter(x => Number(x.hour) === h);
-                return `
-                  <div class="slot">
-                    <div class="slot-hour">${String(h).padStart(2, "0")}:00</div>
-                    ${items.map(it => `<div style="margin-bottom:4px; text-decoration:${it.done ? "line-through" : "none"}; opacity:${it.done ? 0.6 : 1};">• ${it.title}</div>`).join("")}
-                  </div>
-                `;
+                return `<div class="slot"><div class="slot-hour">${String(h).padStart(2, "0")}:00</div>${items.map(it => `<div style="margin-bottom:4px; text-decoration:${it.done ? "line-through" : "none"}; opacity:${it.done ? 0.6 : 1};">• ${it.title}</div>`).join("")}</div>`;
               }).join("")}
             </div>
           </div>
@@ -687,56 +667,375 @@
       });
     }
 
+    function renderPhysical(root) {
+      const p = state.physical;
+      const cats = ["All", "Weight Lifting", "Calisthenics", "Yoga", "Cardio"];
+      const list = p.category === "All" ? p.exercises : p.exercises.filter(x => x.category === p.category);
+      root.innerHTML = `
+        <div class="card">
+          <h2>Physical Health</h2>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+              <h3>Sleep</h3>
+              <div style="font-size:22px; font-weight:700;">${p.sleepHours} hrs</div>
+              <input type="range" min="3" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep" />
+            </div>
+            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+              <h3>Water</h3>
+              <div style="font-size:22px; font-weight:700;">${p.waterGlasses} glasses · ${p.waterLiters.toFixed(1)}L</div>
+              <div class="row" style="margin-top:8px;">
+                <button class="btn small" id="p-glass">+ Glass</button>
+                <button class="btn small" id="p-half">+ 0.5L</button>
+              </div>
+            </div>
+            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+              <h3>Food</h3>
+              <textarea id="p-food" placeholder="Meals, pre/post workout, notes...">${p.foodLog || ""}</textarea>
+            </div>
+          </div>
+          <button class="btn primary" id="p-save-vitals">Save Sleep, Water & Food</button>
+        </div>
+
+        <div class="card">
+          <h3>Exercises</h3>
+          <div class="pill-bar">
+            ${cats.map(c => `<button class="pill ${p.category === c ? "active" : ""}" data-pcat="${c}">${c}</button>`).join("")}
+          </div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <input id="ex-name" placeholder="Exercise name" />
+            <select id="ex-cat"><option>Weight Lifting</option><option>Calisthenics</option><option>Yoga</option><option>Cardio</option></select>
+            <input id="ex-primary" placeholder="Primary muscle" />
+            <input id="ex-secondary" placeholder="Secondary muscle" />
+            <input id="ex-weight" type="number" step="0.5" placeholder="Load kg (+/- extra or assisted)" />
+            <input id="ex-photo" type="file" accept="image/*" />
+          </div>
+          <button class="btn primary" id="add-ex">+ Add Exercise</button>
+        </div>
+
+        <div class="grid-2">
+          ${list.map(item => `
+            <div class="card">
+              <div class="row" style="justify-content:space-between;"><b>${item.name}</b><span class="pill">${item.category}</span></div>
+              <div class="muted" style="margin-top:4px;">Primary: ${item.primary || "-"} · Secondary: ${item.secondary || "-"} · Load: ${item.weight || 0} kg</div>
+              ${item.photo ? `<img class="thumb" src="${item.photo}" alt="${item.name}" />` : ""}
+              <div style="margin-top:8px;"><button class="btn small danger" data-exdel="${item.id}">Delete</button></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("p-sleep").oninput = e => { p.sleepHours = Number(e.target.value); renderPhysical(root); };
+      document.getElementById("p-glass").onclick = () => { p.waterGlasses += 1; saveModule("physical"); renderPhysical(root); };
+      document.getElementById("p-half").onclick = () => { p.waterLiters += 0.5; saveModule("physical"); renderPhysical(root); };
+      document.getElementById("p-save-vitals").onclick = () => { p.foodLog = document.getElementById("p-food").value; saveModule("physical"); };
+      root.querySelectorAll("[data-pcat]").forEach(btn => btn.onclick = () => { p.category = btn.dataset.pcat; renderPhysical(root); });
+      document.getElementById("add-ex").onclick = async () => {
+        const name = document.getElementById("ex-name").value.trim();
+        if (!name) return;
+        const file = document.getElementById("ex-photo").files?.[0];
+        const photo = file ? await fileToCompressedJpg(file) : "";
+        p.exercises.unshift({
+          id: Date.now(),
+          name,
+          category: document.getElementById("ex-cat").value,
+          primary: document.getElementById("ex-primary").value.trim(),
+          secondary: document.getElementById("ex-secondary").value.trim(),
+          weight: Number(document.getElementById("ex-weight").value || 0),
+          photo
+        });
+        await saveModule("physical"); renderPhysical(root);
+      };
+      root.querySelectorAll("[data-exdel]").forEach(btn => btn.onclick = async () => {
+        p.exercises = p.exercises.filter(x => x.id !== Number(btn.dataset.exdel));
+        await saveModule("physical"); renderPhysical(root);
+      });
+    }
+
+    function renderMental(root) {
+      const m = state.mental;
+      const wc = countWords(m.moodJournal);
+      root.innerHTML = `
+        <div class="card">
+          <h2>Mental Health</h2>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div><label class="muted">Meditate (minutes)</label><input id="m-med" type="number" min="0" value="${m.meditateMinutes}" /></div>
+            <div><label class="muted">Therapist / Session notes</label><input id="m-th" value="${m.therapistNote || ""}" /></div>
+            <div><label class="muted">Mood score today (1–10): <b>${m.moodScore}</b></label><input id="m-score" type="range" min="1" max="10" value="${m.moodScore}" /></div>
+          </div>
+          <div style="margin-bottom:10px;"><label class="muted">Why do you feel this way today?</label><input id="m-reason" value="${m.moodReason || ""}" /></div>
+          <div>
+            <div class="row" style="justify-content:space-between; margin-bottom:4px;">
+              <label class="muted">Short event journal (max 500 words)</label>
+              <span class="muted" id="m-wc">${wc} / 500 words</span>
+            </div>
+            <textarea id="m-journal" placeholder="Write a brief note about what shaped your mood today...">${m.moodJournal || ""}</textarea>
+          </div>
+          <div style="margin-top:10px;"><button class="btn primary" id="m-save">Save Check-in</button></div>
+        </div>
+        ${m.logs.map(l => `
+          <div class="card">
+            <div class="row" style="justify-content:space-between;"><b>Score ${l.score}/10 — ${l.reason}</b><span class="muted">${l.date} · Meditate ${l.med}m</span></div>
+            <p style="margin:8px 0 0; white-space:pre-line;">${l.journal}</p>
+          </div>
+        `).join("")}
+      `;
+      const ta = document.getElementById("m-journal");
+      ta.oninput = () => {
+        const words = ta.value.trim() ? ta.value.trim().split(/\s+/) : [];
+        if (words.length > 500) ta.value = words.slice(0, 500).join(" ");
+        document.getElementById("m-wc").textContent = `${countWords(ta.value)} / 500 words`;
+      };
+      document.getElementById("m-score").oninput = e => { m.moodScore = Number(e.target.value); renderMental(root); };
+      document.getElementById("m-save").onclick = () => {
+        m.meditateMinutes = Number(document.getElementById("m-med").value || 0);
+        m.therapistNote = document.getElementById("m-th").value.trim();
+        m.moodReason = document.getElementById("m-reason").value.trim();
+        m.moodJournal = ta.value.trim();
+        m.logs.unshift({
+          id: Date.now(),
+          score: m.moodScore,
+          reason: m.moodReason,
+          journal: m.moodJournal,
+          med: m.meditateMinutes,
+          date: new Date().toLocaleString("en-US")
+        });
+        saveModule("mental"); renderMental(root);
+      };
+    }
+
+    function renderCareer(root) {
+      const c = state.career;
+      root.innerHTML = `
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <h2>Career & Work</h2>
+              <p class="muted">Optional module — customize freely when you have no fixed goal yet.</p>
+            </div>
+            <label class="row"><input type="checkbox" id="c-enabled" ${c.enabled ? "checked" : ""} style="width:auto;" /> Active</label>
+          </div>
+          <div style="margin-top:10px;"><input id="c-mode" value="${c.modeNote || ""}" placeholder="Current focus or leave open..." /></div>
+          <div class="row" style="margin-top:12px;">
+            <input id="c-title" placeholder="Optional work log / project..." />
+            <button class="btn primary" id="c-add">Add Note</button>
+            <button class="btn" id="c-save">Save</button>
+          </div>
+          <div style="margin-top:12px;">
+            ${c.items.map(i => `<div class="list-item"><span>${i.title}</span><button class="btn small danger" data-cdel="${i.id}">Delete</button></div>`).join("")}
+          </div>
+        </div>
+      `;
+      document.getElementById("c-add").onclick = () => {
+        const title = document.getElementById("c-title").value.trim();
+        if (!title) return;
+        c.items.unshift({ id: Date.now(), title });
+        saveModule("career"); renderCareer(root);
+      };
+      document.getElementById("c-save").onclick = () => {
+        c.enabled = document.getElementById("c-enabled").checked;
+        c.modeNote = document.getElementById("c-mode").value.trim();
+        saveModule("career");
+      };
+      root.querySelectorAll("[data-cdel]").forEach(b => b.onclick = () => {
+        c.items = c.items.filter(x => x.id !== Number(b.dataset.cdel));
+        saveModule("career"); renderCareer(root);
+      });
+    }
+
+    function renderFinance(root) {
+      const f = state.finance;
+      const pct = f.plannedSavings > 0 ? Math.min(100, Math.round((f.savedSoFar / f.plannedSavings) * 100)) : 0;
+      root.innerHTML = `
+        <div class="card">
+          <h2>Finance</h2>
+          <div class="grid-4" style="margin-bottom:12px;">
+            <div><label class="muted">Earned</label><input id="f-earned" type="number" value="${f.earned}" /></div>
+            <div><label class="muted">Planned Savings Target</label><input id="f-target" type="number" value="${f.plannedSavings}" /></div>
+            <div><label class="muted">Timeframe (months)</label><input id="f-months" type="number" value="${f.timeframeMonths}" /></div>
+            <div><label class="muted">Saved So Far</label><input id="f-saved" type="number" value="${f.savedSoFar}" /></div>
+          </div>
+          <div class="muted">Savings Progress: ${pct}% (${f.savedSoFar} / ${f.plannedSavings} in ${f.timeframeMonths} months)</div>
+          <div class="progress-track" style="margin-bottom:12px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <textarea id="f-notes" placeholder="Notes, accounts, currency...">${f.notes || ""}</textarea>
+          <div style="margin-top:10px;"><button class="btn primary" id="f-save">Save Finance</button></div>
+        </div>
+      `;
+      document.getElementById("f-save").onclick = () => {
+        f.earned = Number(document.getElementById("f-earned").value || 0);
+        f.plannedSavings = Number(document.getElementById("f-target").value || 0);
+        f.timeframeMonths = Number(document.getElementById("f-months").value || 1);
+        f.savedSoFar = Number(document.getElementById("f-saved").value || 0);
+        f.notes = document.getElementById("f-notes").value;
+        saveModule("finance"); renderFinance(root);
+      };
+    }
+
+    function renderRelationships(root) {
+      const r = state.relationships;
+      root.innerHTML = `
+        <div class="card">
+          <h2>Relationships & Boundaries</h2>
+          <label class="muted">Personal Boundaries (Friends, Family, Partner)</label>
+          <textarea id="r-bound" style="margin-top:6px;">${r.boundaries || ""}</textarea>
+          <div style="margin-top:10px;"><button class="btn" id="r-save-b">Save Boundaries</button></div>
+        </div>
+        <div class="card">
+          <h3>Contact Logs & Flags</h3>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <input id="r-name" placeholder="Person name..." />
+            <select id="r-circle"><option>Friends</option><option>Family</option><option>Partner</option><option>Acquaintances</option></select>
+            <input id="r-log" placeholder="Journal / interaction note..." />
+          </div>
+          <button class="btn primary" id="r-add" style="margin-bottom:12px;">+ Add Contact Log</button>
+          ${r.contacts.map(c => `
+            <div class="list-item">
+              <div style="flex:1;">
+                <b>${c.name}</b> <span class="muted">· ${c.circle}</span>
+                <div class="muted" style="margin-top:4px;">${c.log || ""}</div>
+              </div>
+              <div class="row">
+                <button class="btn small flag-btn green ${c.flag === "green" ? "active" : ""}" data-fid="${c.id}" data-flag="green">Green Flag</button>
+                <button class="btn small flag-btn grey ${c.flag === "grey" ? "active" : ""}" data-fid="${c.id}" data-flag="grey">Grey Flag</button>
+                <button class="btn small flag-btn red ${c.flag === "red" ? "active" : ""}" data-fid="${c.id}" data-flag="red">Red Flag</button>
+                <button class="btn small danger" data-rdel="${c.id}">Delete</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("r-save-b").onclick = () => { r.boundaries = document.getElementById("r-bound").value; saveModule("relationships"); };
+      document.getElementById("r-add").onclick = () => {
+        const name = document.getElementById("r-name").value.trim();
+        if (!name) return;
+        r.contacts.unshift({ id: Date.now(), name, circle: document.getElementById("r-circle").value, flag: "grey", log: document.getElementById("r-log").value.trim() });
+        saveModule("relationships"); renderRelationships(root);
+      };
+      root.querySelectorAll("[data-flag]").forEach(btn => btn.onclick = () => {
+        const c = r.contacts.find(x => x.id === Number(btn.dataset.fid));
+        if (c) { c.flag = btn.dataset.flag; saveModule("relationships"); renderRelationships(root); }
+      });
+      root.querySelectorAll("[data-rdel]").forEach(btn => btn.onclick = () => {
+        r.contacts = r.contacts.filter(x => x.id !== Number(btn.dataset.rdel));
+        saveModule("relationships"); renderRelationships(root);
+      });
+    }
+
+    function renderDevelopment(root) {
+      const d = state.development;
+      root.innerHTML = `
+        <div class="card">
+          <h2>Self Development</h2>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div><label class="muted">Traits to develop</label><textarea id="d-dev">${d.traitsDevelop || ""}</textarea></div>
+            <div><label class="muted">Things to keep</label><textarea id="d-keep">${d.traitsKeep || ""}</textarea></div>
+            <div><label class="muted">Improve or drop</label><textarea id="d-drop">${d.traitsImproveDrop || ""}</textarea></div>
+          </div>
+          <button class="btn" id="d-save-traits" style="margin-bottom:16px;">Save Self-Awareness</button>
+          <h3>Knowledge & Sources (Book, Page, Quote, YouTube, Threads, IG)</h3>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <input id="k-topic" placeholder="What I learned..." />
+            <input id="k-source" placeholder="Source (book, page, quote, IG...)" />
+            <button class="btn primary" id="k-add">+ Add Note</button>
+          </div>
+          ${d.knowledge.map(k => `
+            <div class="list-item">
+              <div><b>${k.topic}</b> <span class="muted">— ${k.source || ""}</span></div>
+              <button class="btn small danger" data-kdel="${k.id}">Delete</button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("d-save-traits").onclick = () => {
+        d.traitsDevelop = document.getElementById("d-dev").value;
+        d.traitsKeep = document.getElementById("d-keep").value;
+        d.traitsImproveDrop = document.getElementById("d-drop").value;
+        saveModule("development");
+      };
+      document.getElementById("k-add").onclick = () => {
+        const topic = document.getElementById("k-topic").value.trim();
+        if (!topic) return;
+        d.knowledge.unshift({ id: Date.now(), topic, source: document.getElementById("k-source").value.trim() });
+        saveModule("development"); renderDevelopment(root);
+      };
+      root.querySelectorAll("[data-kdel]").forEach(btn => btn.onclick = () => {
+        d.knowledge = d.knowledge.filter(x => x.id !== Number(btn.dataset.kdel));
+        saveModule("development"); renderDevelopment(root);
+      });
+    }
+
+    function renderExperiences(root) {
+      const e = state.experiences;
+      root.innerHTML = `
+        <div class="grid-2">
+          <div class="card">
+            <h2>Experiences & Joy (Tried)</h2>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="e-tried" placeholder="Something I tried..." />
+              <button class="btn primary" id="e-add-tried">Add</button>
+            </div>
+            ${e.tried.map(x => `<div class="list-item"><span>${x.title}</span><button class="btn small danger" data-tdel="${x.id}">Delete</button></div>`).join("")}
+          </div>
+          <div class="card">
+            <h2>Bucket List</h2>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="e-bucket" placeholder="Want to try..." />
+              <button class="btn primary" id="e-add-bucket">Add</button>
+            </div>
+            ${e.bucket.map(x => `
+              <div class="list-item">
+                <label class="row"><input type="checkbox" ${x.done ? "checked" : ""} data-ebid="${x.id}" style="width:auto;" /> <span>${x.title}</span></label>
+                <button class="btn small danger" data-ebdel="${x.id}">Delete</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+      document.getElementById("e-add-tried").onclick = () => {
+        const title = document.getElementById("e-tried").value.trim();
+        if (!title) return;
+        e.tried.unshift({ id: Date.now(), title });
+        saveModule("experiences"); renderExperiences(root);
+      };
+      root.querySelectorAll("[data-tdel]").forEach(b => b.onclick = () => { e.tried = e.tried.filter(x => x.id !== Number(b.dataset.tdel)); saveModule("experiences"); renderExperiences(root); });
+      document.getElementById("e-add-bucket").onclick = () => {
+        const title = document.getElementById("e-bucket").value.trim();
+        if (!title) return;
+        e.bucket.unshift({ id: Date.now(), title, done: false });
+        saveModule("experiences"); renderExperiences(root);
+      };
+      root.querySelectorAll("[data-ebid]").forEach(cb => cb.onchange = () => { const it = e.bucket.find(x => x.id === Number(cb.dataset.ebid)); if (it) { it.done = cb.checked; saveModule("experiences"); } });
+      root.querySelectorAll("[data-ebdel]").forEach(b => b.onclick = () => { e.bucket = e.bucket.filter(x => x.id !== Number(b.dataset.ebdel)); saveModule("experiences"); renderExperiences(root); });
+    }
+
     function renderReading(root) {
       const r = state.reading;
-      const tabs = [
-        { id: "reading", label: "Đang đọc" },
-        { id: "planned", label: "Sắp đọc" },
-        { id: "done", label: "Đã đọc" }
-      ];
+      const tabs = [{ id: "reading", label: "Reading" }, { id: "planned", label: "Up Next" }, { id: "done", label: "Finished" }];
       const filtered = r.books.filter(b => b.status === r.tab);
       root.innerHTML = `
         <div class="card">
-          <h2>Reading Tracker</h2>
-          <div class="pill-bar">
-            ${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}
-          </div>
+          <h2>Reading</h2>
+          <div class="pill-bar">${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}</div>
           <div class="grid-3" style="margin-bottom:12px;">
-            <input id="book-title" placeholder="Tên sách..." />
-            <input id="book-author" placeholder="Tác giả..." />
-            <button class="btn primary" id="add-book">+ Thêm sách</button>
+            <input id="book-title" placeholder="Book title..." />
+            <input id="book-author" placeholder="Author..." />
+            <button class="btn primary" id="add-book">+ Add Book</button>
           </div>
           ${filtered.map(b => `
-            <div class="card" style="background:rgba(255,255,255,0.65); margin-bottom:10px;">
+            <div class="card" style="background:rgba(255,255,255,0.66); margin-bottom:10px;">
               <div class="row" style="justify-content:space-between;">
-                <div><b>${b.title}</b> <span class="muted">— ${b.author || "Chưa rõ tác giả"}</span></div>
+                <div><b>${b.title}</b> <span class="muted">— ${b.author || "Unknown"}</span></div>
                 <select data-bstatus="${b.id}" style="max-width:140px;">
-                  <option value="reading" ${b.status === "reading" ? "selected" : ""}>Đang đọc</option>
-                  <option value="planned" ${b.status === "planned" ? "selected" : ""}>Sắp đọc</option>
-                  <option value="done" ${b.status === "done" ? "selected" : ""}>Đã đọc</option>
+                  <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
+                  <option value="planned" ${b.status === "planned" ? "selected" : ""}>Up Next</option>
+                  <option value="done" ${b.status === "done" ? "selected" : ""}>Finished</option>
                 </select>
               </div>
               <div class="grid-3" style="margin-top:10px;">
-                <div>
-                  <div class="muted">Kobo: ${b.kobo}%</div>
-                  <input type="range" min="0" max="100" value="${b.kobo}" data-bkobo="${b.id}" />
-                  <div class="progress-track"><div class="progress-fill" style="width:${b.kobo}%"></div></div>
-                </div>
-                <div>
-                  <div class="muted">Paper/Hardcover: ${b.paper}%</div>
-                  <input type="range" min="0" max="100" value="${b.paper}" data-bpaper="${b.id}" />
-                  <div class="progress-track"><div class="progress-fill" style="width:${b.paper}%"></div></div>
-                </div>
-                <div>
-                  <div class="muted">Audiobook: ${Math.floor(b.audioMin / 60)}h ${b.audioMin % 60}m</div>
-                  <div class="row" style="margin-top:4px;">
-                    <button class="btn small" data-baudio="${b.id}" data-delta="15">+15m</button>
-                    <button class="btn small" data-baudio="${b.id}" data-delta="60">+1h</button>
-                  </div>
-                </div>
+                <div><div class="muted">Kobo: ${b.kobo}%</div><input type="range" min="0" max="100" value="${b.kobo}" data-bkobo="${b.id}" /><div class="progress-track"><div class="progress-fill" style="width:${b.kobo}%"></div></div></div>
+                <div><div class="muted">Paper / Hardcover: ${b.paper}%</div><input type="range" min="0" max="100" value="${b.paper}" data-bpaper="${b.id}" /><div class="progress-track"><div class="progress-fill" style="width:${b.paper}%"></div></div></div>
+                <div><div class="muted">Audiobook: ${Math.floor(b.audioMin / 60)}h ${b.audioMin % 60}m</div><div class="row" style="margin-top:4px;"><button class="btn small" data-baudio="${b.id}" data-delta="15">+15m</button><button class="btn small" data-baudio="${b.id}" data-delta="60">+1h</button></div></div>
               </div>
             </div>
-          `).join("") || `<p class="muted">Chưa có sách ở mục này.</p>`}
+          `).join("") || `<p class="muted">No books in this tab.</p>`}
         </div>
       `;
       root.querySelectorAll("[data-rtab]").forEach(btn => btn.onclick = () => { r.tab = btn.dataset.rtab; renderReading(root); });
@@ -746,179 +1045,44 @@
         r.books.unshift({ id: Date.now(), title, author: document.getElementById("book-author").value.trim(), status: r.tab, kobo: 0, paper: 0, audioMin: 0 });
         saveModule("reading"); renderReading(root);
       };
-      root.querySelectorAll("[data-bstatus]").forEach(sel => sel.onchange = () => {
-        const b = r.books.find(x => x.id === Number(sel.dataset.bstatus));
-        if (b) { b.status = sel.value; saveModule("reading"); renderReading(root); }
-      });
-      root.querySelectorAll("[data-bkobo]").forEach(sl => sl.oninput = () => {
-        const b = r.books.find(x => x.id === Number(sl.dataset.bkobo));
-        if (b) { b.kobo = Number(sl.value); saveModule("reading"); renderReading(root); }
-      });
-      root.querySelectorAll("[data-bpaper]").forEach(sl => sl.oninput = () => {
-        const b = r.books.find(x => x.id === Number(sl.dataset.bpaper));
-        if (b) { b.paper = Number(sl.value); saveModule("reading"); renderReading(root); }
-      });
-      root.querySelectorAll("[data-baudio]").forEach(btn => btn.onclick = () => {
-        const b = r.books.find(x => x.id === Number(btn.dataset.baudio));
-        if (b) { b.audioMin += Number(btn.dataset.delta); saveModule("reading"); renderReading(root); }
-      });
+      root.querySelectorAll("[data-bstatus]").forEach(sel => sel.onchange = () => { const b = r.books.find(x => x.id === Number(sel.dataset.bstatus)); if (b) { b.status = sel.value; saveModule("reading"); renderReading(root); } });
+      root.querySelectorAll("[data-bkobo]").forEach(sl => sl.oninput = () => { const b = r.books.find(x => x.id === Number(sl.dataset.bkobo)); if (b) { b.kobo = Number(sl.value); saveModule("reading"); renderReading(root); } });
+      root.querySelectorAll("[data-bpaper]").forEach(sl => sl.oninput = () => { const b = r.books.find(x => x.id === Number(sl.dataset.bpaper)); if (b) { b.paper = Number(sl.value); saveModule("reading"); renderReading(root); } });
+      root.querySelectorAll("[data-baudio]").forEach(btn => btn.onclick = () => { const b = r.books.find(x => x.id === Number(btn.dataset.baudio)); if (b) { b.audioMin += Number(btn.dataset.delta); saveModule("reading"); renderReading(root); } });
     }
 
-    function renderGym(root) {
-      const g = state.gym;
-      const cats = ["All", "Weight Lifting", "Calisthenics", "Yoga", "Cardio"];
-      const list = g.category === "All" ? g.logs : g.logs.filter(x => x.category === g.category);
+    function renderSpiritual(root) {
+      const s = state.spiritual;
       root.innerHTML = `
         <div class="card">
-          <h2>Gym & Movement (JPG)</h2>
-          <div class="pill-bar">
-            ${cats.map(c => `<button class="pill ${g.category === c ? "active" : ""}" data-gcat="${c}">${c}</button>`).join("")}
-          </div>
-          <div class="grid-3" style="margin-bottom:10px;">
-            <input id="gym-name" placeholder="Tên bài tập (VD: Pull-up, Squat...)" />
-            <select id="gym-cat">
-              <option>Weight Lifting</option><option>Calisthenics</option><option>Yoga</option><option>Cardio</option>
-            </select>
-            <input id="gym-primary" placeholder="Nhóm cơ chính" />
-            <input id="gym-secondary" placeholder="Nhóm cơ phụ" />
-            <input id="gym-weight" type="number" step="0.5" placeholder="Kg (+/- extra hoặc assisted)" />
-            <input id="gym-photo" type="file" accept="image/*" />
-          </div>
-          <button class="btn primary" id="add-gym">+ Lưu bài tập (tự nén JPG)</button>
-        </div>
-        <div class="grid-2">
-          ${list.map(item => `
-            <div class="card">
-              <div class="row" style="justify-content:space-between;">
-                <b>${item.name}</b>
-                <span class="pill">${item.category}</span>
-              </div>
-              <div class="muted" style="margin-top:4px;">Chính: ${item.primary || "-"} · Phụ: ${item.secondary || "-"} · Tải: ${item.weight || 0} kg</div>
-              ${item.photo ? `<img class="thumb" src="${item.photo}" alt="${item.name}" />` : ""}
-              <div style="margin-top:8px;"><button class="btn small danger" data-gymdel="${item.id}">Xóa</button></div>
-            </div>
-          `).join("")}
-        </div>
-      `;
-      root.querySelectorAll("[data-gcat]").forEach(btn => btn.onclick = () => { g.category = btn.dataset.gcat; renderGym(root); });
-      document.getElementById("add-gym").onclick = async () => {
-        const name = document.getElementById("gym-name").value.trim();
-        if (!name) return;
-        const file = document.getElementById("gym-photo").files?.[0];
-        const photo = file ? await fileToCompressedJpg(file) : "";
-        g.logs.unshift({
-          id: Date.now(),
-          name,
-          category: document.getElementById("gym-cat").value,
-          primary: document.getElementById("gym-primary").value.trim(),
-          secondary: document.getElementById("gym-secondary").value.trim(),
-          weight: Number(document.getElementById("gym-weight").value || 0),
-          photo
-        });
-        await saveModule("gym");
-        renderGym(root);
-      };
-      root.querySelectorAll("[data-gymdel]").forEach(btn => btn.onclick = async () => {
-        g.logs = g.logs.filter(x => x.id !== Number(btn.dataset.gymdel));
-        await saveModule("gym"); renderGym(root);
-      });
-    }
-
-    function renderMood(root) {
-      const m = state.mood;
-      const presetMoods = ["Bình yên", "Tập trung", "Mệt nhẹ", "Hào hứng", "Cần nghỉ"];
-      root.innerHTML = `
-        <div class="card">
-          <h2>Mood & Body</h2>
-          <div class="grid-3">
-            <div class="card" style="background:rgba(255,255,255,0.65);">
-              <h3>Sleep Gauge</h3>
-              <div style="font-size:24px; font-weight:700;">${m.sleepHours}h</div>
-              <input type="range" min="3" max="12" step="0.5" value="${m.sleepHours}" id="sleep-range" />
-            </div>
-            <div class="card" style="background:rgba(255,255,255,0.65);">
-              <h3>Food & Water</h3>
-              <div style="font-size:24px; font-weight:700;">${m.waterGlasses} ly · ${m.waterLiters.toFixed(1)}L</div>
-              <div class="row" style="margin-top:8px;">
-                <button class="btn small" id="add-glass">+ Glass</button>
-                <button class="btn small" id="add-half-l">+ 0.5L</button>
-              </div>
-            </div>
-            <div class="card" style="background:rgba(255,255,255,0.65);">
-              <h3>Cycle & Moon</h3>
-              <input id="moon-input" value="${m.moon}" style="margin-bottom:6px;" />
-              <input type="number" min="1" max="40" value="${m.cycleDay}" id="cycle-input" />
-            </div>
-          </div>
-          <h3>Mood Chips</h3>
-          <div class="pill-bar">
-            ${presetMoods.map(tag => `<button class="pill ${m.moods.includes(tag) ? "active" : ""}" data-mood="${tag}">${tag}</button>`).join("")}
-          </div>
-          <textarea id="mood-note" placeholder="Ghi chú cơ thể / dinh dưỡng...">${m.note || ""}</textarea>
-          <div style="margin-top:10px;"><button class="btn primary" id="save-mood">Lưu Mood & Body</button></div>
-        </div>
-      `;
-      document.getElementById("sleep-range").oninput = e => { m.sleepHours = Number(e.target.value); renderMood(root); };
-      document.getElementById("add-glass").onclick = () => { m.waterGlasses += 1; saveModule("mood"); renderMood(root); };
-      document.getElementById("add-half-l").onclick = () => { m.waterLiters += 0.5; saveModule("mood"); renderMood(root); };
-      root.querySelectorAll("[data-mood]").forEach(btn => btn.onclick = () => {
-        const tag = btn.dataset.mood;
-        m.moods = m.moods.includes(tag) ? m.moods.filter(x => x !== tag) : [...m.moods, tag];
-        renderMood(root);
-      });
-      document.getElementById("save-mood").onclick = () => {
-        m.moon = document.getElementById("moon-input").value.trim();
-        m.cycleDay = Number(document.getElementById("cycle-input").value || 1);
-        m.note = document.getElementById("mood-note").value;
-        saveModule("mood");
-      };
-    }
-
-    function renderSpirit(root) {
-      const s = state.spirit;
-      root.innerHTML = `
-        <div class="card">
-          <h2>Tâm linh (Bát tự · Tarot · Oracle · Tử vi)</h2>
+          <h2>Spiritual Life</h2>
           <div class="grid-2" style="margin-bottom:12px;">
-            <div><label class="muted">Bát tự / Trụ</label><input id="bazi-input" value="${s.bazi}" /></div>
-            <div><label class="muted">Tử vi / Ghi chú</label><input id="zodiac-input" value="${s.zodiac}" /></div>
+            <div><label class="muted">Ba Zi / Four Pillars</label><input id="bazi-input" value="${s.bazi}" /></div>
+            <div><label class="muted">Chart / Astrology Notes</label><input id="zodiac-input" value="${s.zodiac}" /></div>
           </div>
           <div class="row" style="margin-bottom:12px;">
-            <input id="deck-input" placeholder="Thêm bộ bài vật lý..." style="max-width:260px;" />
-            <button class="btn" id="add-deck">+ Thêm deck</button>
-            <button class="btn primary" id="save-spirit-meta">Lưu thông tin</button>
+            <input id="deck-input" placeholder="Add physical deck..." style="max-width:260px;" />
+            <button class="btn" id="add-deck">+ Add Deck</button>
+            <button class="btn primary" id="save-spirit-meta">Save Details</button>
           </div>
           <div class="pill-bar">${s.decks.map(d => `<span class="pill active">${d}</span>`).join("")}</div>
-          <h3>Nhật ký rút bài</h3>
+          <h3>Pull Journal</h3>
           <div class="grid-3" style="margin-bottom:10px;">
-            <select id="sp-type"><option>Tarot</option><option>Oracle</option><option>Bát tự</option><option>Tử vi</option></select>
-            <input id="sp-q" placeholder="Câu hỏi..." />
-            <input id="sp-ans" placeholder="Quẻ / thông điệp..." />
+            <select id="sp-type"><option>Tarot</option><option>Oracle</option><option>Ba Zi</option><option>Astrology</option></select>
+            <input id="sp-q" placeholder="Question..." />
+            <input id="sp-ans" placeholder="Pull / message..." />
           </div>
-          <button class="btn primary" id="add-sp" style="margin-bottom:12px;">+ Ghi nhật ký</button>
-          ${s.journal.map(j => `
-            <div class="list-item">
-              <div><b>[${j.type}]</b> ${j.q} — <span class="muted">${j.ans}</span></div>
-              <span class="muted">${j.date}</span>
-            </div>
-          `).join("")}
+          <button class="btn primary" id="add-sp" style="margin-bottom:12px;">+ Log Entry</button>
+          ${s.journal.map(j => `<div class="list-item"><div><b>[${j.type}]</b> ${j.q} — <span class="muted">${j.ans}</span></div><span class="muted">${j.date}</span></div>`).join("")}
         </div>
       `;
-      document.getElementById("add-deck").onclick = () => {
-        const d = document.getElementById("deck-input").value.trim();
-        if (!d) return;
-        s.decks.push(d); saveModule("spirit"); renderSpirit(root);
-      };
-      document.getElementById("save-spirit-meta").onclick = () => {
-        s.bazi = document.getElementById("bazi-input").value.trim();
-        s.zodiac = document.getElementById("zodiac-input").value.trim();
-        saveModule("spirit");
-      };
+      document.getElementById("add-deck").onclick = () => { const d = document.getElementById("deck-input").value.trim(); if (!d) return; s.decks.push(d); saveModule("spiritual"); renderSpiritual(root); };
+      document.getElementById("save-spirit-meta").onclick = () => { s.bazi = document.getElementById("bazi-input").value.trim(); s.zodiac = document.getElementById("zodiac-input").value.trim(); saveModule("spiritual"); };
       document.getElementById("add-sp").onclick = () => {
         const q = document.getElementById("sp-q").value.trim();
         if (!q) return;
         s.journal.unshift({ id: Date.now(), type: document.getElementById("sp-type").value, q, ans: document.getElementById("sp-ans").value.trim(), date: new Date().toISOString().slice(0, 10) });
-        saveModule("spirit"); renderSpirit(root);
+        saveModule("spiritual"); renderSpiritual(root);
       };
     }
 
@@ -926,24 +1090,21 @@
       const d = state.diary;
       root.innerHTML = `
         <div class="card">
-          <h2>Diary (JPG)</h2>
+          <h2>Diary</h2>
           <div class="grid-3" style="margin-bottom:10px;">
-            <input id="d-title" placeholder="Tiêu đề..." />
-            <input id="d-place" placeholder="Địa điểm..." />
+            <input id="d-title" placeholder="Title..." />
+            <input id="d-place" placeholder="Location..." />
             <input id="d-photo" type="file" accept="image/*" />
           </div>
-          <textarea id="d-body" placeholder="Viết nhật ký hôm nay..."></textarea>
-          <div style="margin-top:10px;"><button class="btn primary" id="add-diary">+ Lưu nhật ký (tự nén JPG)</button></div>
+          <textarea id="d-body" placeholder="Write your entry..."></textarea>
+          <div style="margin-top:10px;"><button class="btn primary" id="add-diary">+ Save Entry</button></div>
         </div>
         ${d.entries.map(e => `
           <div class="card">
-            <div class="row" style="justify-content:space-between;">
-              <b>${e.title || "Không tiêu đề"}</b>
-              <span class="muted">${e.date} · ${e.place || ""}</span>
-            </div>
+            <div class="row" style="justify-content:space-between;"><b>${e.title || "Untitled"}</b><span class="muted">${e.date} · ${e.place || ""}</span></div>
             <p style="margin:8px 0 0; white-space:pre-line;">${e.body}</p>
             ${e.photo ? `<img class="thumb" src="${e.photo}" alt="${e.title}" />` : ""}
-            <div style="margin-top:8px;"><button class="btn small danger" data-ddel="${e.id}">Xóa</button></div>
+            <div style="margin-top:8px;"><button class="btn small danger" data-ddel="${e.id}">Delete</button></div>
           </div>
         `).join("")}
       `;
@@ -953,15 +1114,7 @@
         if (!body && !title) return;
         const file = document.getElementById("d-photo").files?.[0];
         const photo = file ? await fileToCompressedJpg(file) : "";
-        const now = new Date();
-        d.entries.unshift({
-          id: Date.now(),
-          title,
-          place: document.getElementById("d-place").value.trim(),
-          body,
-          photo,
-          date: now.toLocaleString("vi-VN")
-        });
+        d.entries.unshift({ id: Date.now(), title, place: document.getElementById("d-place").value.trim(), body, photo, date: new Date().toLocaleString("en-US") });
         await saveModule("diary"); renderDiary(root);
       };
       root.querySelectorAll("[data-ddel]").forEach(btn => btn.onclick = async () => {
@@ -974,11 +1127,11 @@
       root.innerHTML = `
         <div class="card">
           <h2>Backup & Sync</h2>
-          <p class="muted">Dữ liệu lưu cục bộ trên thiết bị (IndexedDB). Dùng Export/Import JSON để chuyển giữa iPhone, iPad và Mac.</p>
+          <p class="muted">Data lives locally in IndexedDB. Use Export/Import JSON to move between iPhone, iPad, and Mac.</p>
           <div class="row" style="margin-top:12px;">
             <button class="btn primary" id="bk-export">Export JSON</button>
             <button class="btn" id="bk-import">Import JSON</button>
-            <button class="btn danger" id="bk-reset">Reset dữ liệu</button>
+            <button class="btn danger" id="bk-reset">Reset Data</button>
           </div>
         </div>
       `;
@@ -994,10 +1147,10 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `pastel-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `phuongs-life-dashboard-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        setStatus("Đã xuất file JSON backup.");
+        setStatus("Exported JSON backup.");
       };
 
       const input = document.getElementById("import-file");
@@ -1008,17 +1161,17 @@
         try {
           await StorageAdapter.importAll(JSON.parse(await file.text()));
           await loadAllState();
-          setStatus("Đã khôi phục dữ liệu từ JSON.");
+          setStatus("Imported JSON backup.");
           renderView();
-        } catch { setStatus("File JSON không hợp lệ."); }
+        } catch { setStatus("Invalid JSON file."); }
         input.value = "";
       };
 
       document.getElementById("btn-reset").onclick = async () => {
-        if (!confirm("Xóa toàn bộ dữ liệu local trong app này? Nhớ Export JSON trước nếu cần.")) return;
+        if (!confirm("Clear all local data in this app? Export JSON first if needed.")) return;
         await StorageAdapter.clearAll();
         await loadAllState();
-        setStatus("Đã xóa dữ liệu local.");
+        setStatus("Cleared local data.");
         renderView();
       };
     }
@@ -1029,10 +1182,8 @@
       renderNav();
       renderView();
       bindBackupActions();
-      setStatus(StorageAdapter.db ? "IndexedDB sẵn sàng (đủ 8 module)." : "Đang dùng fallback localStorage.");
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      }
+      setStatus(StorageAdapter.db ? "IndexedDB ready (Phuong’s Life Dashboard)." : "Using localStorage fallback.");
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
     })();
   </script>
 </body>
