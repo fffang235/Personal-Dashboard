@@ -654,7 +654,7 @@
     let activeTab = "radar";
     const state = {};
 
-    async function loadAllState() {
+   async function loadAllState() {
       for (const item of NAV_ITEMS) {
         if (item.id === "backup") continue;
         const saved = await StorageAdapter.get(item.id, null);
@@ -667,6 +667,40 @@
             decks: Array.isArray(saved?.decks) && saved.decks.length ? saved.decks : structuredClone(DEFAULTS.spiritual.decks),
             journal: Array.isArray(saved?.journal) ? saved.journal : structuredClone(DEFAULTS.spiritual.journal)
           };
+        } else if (item.id === "yearly") {
+          const defY = structuredClone(DEFAULTS.yearly);
+          const curYear = String(new Date().getFullYear());
+          const years = (saved && typeof saved.years === "object" && saved.years) ? saved.years : {};
+          if (!Object.keys(years).length) {
+            years[curYear] = {
+              scores: Array.isArray(saved?.scores) && saved.scores.length === defY.areas.length
+                ? saved.scores
+                : structuredClone(defY.years[curYear].scores),
+              goals: Array.isArray(saved?.goals) ? saved.goals : structuredClone(defY.years[curYear].goals)
+            };
+          }
+          const activeYear = saved?.activeYear && years[saved.activeYear] ? saved.activeYear : (years[curYear] ? curYear : Object.keys(years)[0]);
+          state.yearly = {
+            ...defY,
+            activeYear,
+            activeAreaTab: defY.areas.includes(saved?.activeAreaTab) ? saved.activeAreaTab : defY.activeAreaTab,
+            years
+          };
+        } else {
+          state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
+        }
+      }
+
+      const savedRadar = await StorageAdapter.get("radar", null);
+      const defR = structuredClone(DEFAULTS.radar);
+      state.radar = {
+        ...defR,
+        ...(savedRadar || {}),
+        axes: Array.isArray(savedRadar?.axes) && savedRadar.axes.length ? savedRadar.axes : defR.axes,
+        current: Array.isArray(savedRadar?.current) && savedRadar.current.length ? savedRadar.current : defR.current,
+        previous: Array.isArray(savedRadar?.previous) && savedRadar.previous.length ? savedRadar.previous : defR.previous
+      };
+    }
         } else if (item.id === "yearly") {
           const defY = structuredClone(DEFAULTS.yearly);
           const curYear = String(new Date().getFullYear());
@@ -926,12 +960,13 @@ function linkedGoalsHtml(areaName) {
       });
 
       if (mode === "radar") {
+        if (!state.radar) state.radar = structuredClone(DEFAULTS.radar);
         const mount = document.getElementById("y-radar-mount");
         if (mount) {
-          const holder = document.createElement("div");
-          renderRadar(holder);
-          mount.appendChild(holder.firstElementChild || holder);
+          mount.innerHTML = "";
+          renderRadar(mount);
         }
+        return;
       }
 
       const refreshRadar = () => {
@@ -1025,117 +1060,6 @@ function linkedGoalsHtml(areaName) {
         yrData.goals = yrData.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
         saveModule("yearly");
         renderYearly(root);
-      });
-    }
-
-      document.getElementById("y-year-select").onchange = e => switchYear(e.target.value);
-      document.getElementById("y-history-select").onchange = e => switchYear(e.target.value);
-      document.getElementById("y-add-year").onclick = () => {
-        const nextDefault = String(Number(y.activeYear) + 1);
-        const inputYear = prompt("Enter year (e.g. 2027):", nextDefault);
-        if (!inputYear) return;
-        const cleanYear = inputYear.trim();
-        if (!/^\d{4}$/.test(cleanYear)) return;
-        switchYear(cleanYear);
-      };
-
-      root.querySelectorAll("[data-yslider]").forEach(sl => sl.oninput = () => {
-        const idx = Number(sl.dataset.yslider);
-        const val = Math.max(1, Math.min(10, Number(sl.value || 1)));
-        yrData.scores[idx] = val;
-        const num = root.querySelector(`[data-ynum="${idx}"]`);
-        if (num) num.value = val;
-        refreshRadar();
-      });
-
-      root.querySelectorAll("[data-ynum]").forEach(inp => inp.oninput = () => {
-        const idx = Number(inp.dataset.ynum);
-        const val = Math.max(1, Math.min(10, Number(inp.value || 1)));
-        yrData.scores[idx] = val;
-        const sl = root.querySelector(`[data-yslider="${idx}"]`);
-        if (sl) sl.value = val;
-        refreshRadar();
-        if (typeof fitYearlyLabels === "function") fitYearlyLabels(root);
-      });
-
-      document.getElementById("y-save-scores").onclick = () => saveModule("yearly");
-
-      root.querySelectorAll("[data-yarea]").forEach(btn => btn.onclick = () => {
-        y.activeAreaTab = btn.dataset.yarea;
-        saveModule("yearly");
-        renderYearly(root);
-      });
-
-      document.getElementById("y-goal-add").onclick = () => {
-        const title = document.getElementById("y-goal-input").value.trim();
-        if (!title) return;
-        yrData.goals.unshift({ id: Date.now(), area: activeArea, title, done: false });
-        saveModule("yearly");
-        renderYearly(root);
-      };
-      root.querySelectorAll("[data-ygid]").forEach(cb => cb.onchange = () => {
-        const item = yrData.goals.find(x => x.id === Number(cb.dataset.ygid));
-        if (item) { item.done = cb.checked; saveModule("yearly"); }
-      });
-      root.querySelectorAll("[data-ygdel]").forEach(btn => btn.onclick = () => {
-        yrData.goals = yrData.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
-        saveModule("yearly");
-        renderYearly(root);
-      });
-    }
-
-    function renderTodo(root) {
-      const t = state.todo;
-      const hours = Array.from({ length: 18 }, (_, i) => i + 6);
-      root.innerHTML = `
-        <div class="card">
-          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-            <div>
-              <h2>TO DO LIST</h2>
-              <p class="muted">Checklist synced with the horizontal 06:00–23:00 timeline.</p>
-            </div>
-            <input type="date" id="todo-date" value="${t.date}" style="max-width:170px;" />
-          </div>
-          <div class="row" style="margin-bottom:12px;">
-            <input id="todo-title" placeholder="Task title..." />
-            <select id="todo-hour" style="max-width:120px;">
-              ${hours.map(h => `<option value="${h}">${String(h).padStart(2, "0")}:00</option>`).join("")}
-            </select>
-            <button class="btn primary" id="add-todo">Add</button>
-          </div>
-          ${t.tasks.map(task => `
-            <div class="list-item">
-              <label class="row"><input type="checkbox" ${task.done ? "checked" : ""} data-tid="${task.id}" style="width:auto;" /> <span><b>${String(task.hour).padStart(2, "0")}:00</b> — ${task.title}</span></label>
-              <button class="btn small danger" data-tdel="${task.id}">Delete</button>
-            </div>
-          `).join("")}
-        </div>
-        <div class="card">
-          <h3>Horizontal Timeline (06:00–23:00)</h3>
-          <div class="timeline-wrap">
-            <div class="timeline-grid">
-              ${hours.map(h => {
-                const items = t.tasks.filter(x => Number(x.hour) === h);
-                return `<div class="slot"><div class="slot-hour">${String(h).padStart(2, "0")}:00</div>${items.map(it => `<div style="margin-bottom:4px; text-decoration:${it.done ? "line-through" : "none"}; opacity:${it.done ? 0.6 : 1};">• ${it.title}</div>`).join("")}</div>`;
-              }).join("")}
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById("todo-date").onchange = e => { t.date = e.target.value; saveModule("todo"); };
-      document.getElementById("add-todo").onclick = () => {
-        const title = document.getElementById("todo-title").value.trim();
-        if (!title) return;
-        t.tasks.push({ id: Date.now(), title, hour: Number(document.getElementById("todo-hour").value), done: false });
-        saveModule("todo"); renderTodo(root);
-      };
-      root.querySelectorAll("[data-tid]").forEach(cb => cb.onchange = () => {
-        const item = t.tasks.find(x => x.id === Number(cb.dataset.tid));
-        if (item) { item.done = cb.checked; saveModule("todo"); renderTodo(root); }
-      });
-      root.querySelectorAll("[data-tdel]").forEach(btn => btn.onclick = () => {
-        t.tasks = t.tasks.filter(x => x.id !== Number(btn.dataset.tdel));
-        saveModule("todo"); renderTodo(root);
       });
     }
 
