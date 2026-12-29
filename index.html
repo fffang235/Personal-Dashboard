@@ -651,7 +651,7 @@
       }
     };
 
-    let activeTab = "radar";
+    let activeTab = "yearly";
     const state = {};
 
    async function loadAllState() {
@@ -691,7 +691,7 @@
         }
       }
 
-      const savedRadar = await StorageAdapter.get("radar", null);
+     const savedRadar = await StorageAdapter.get("radar", null);
       const defR = structuredClone(DEFAULTS.radar);
       state.radar = {
         ...defR,
@@ -700,31 +700,8 @@
         current: Array.isArray(savedRadar?.current) && savedRadar.current.length ? savedRadar.current : defR.current,
         previous: Array.isArray(savedRadar?.previous) && savedRadar.previous.length ? savedRadar.previous : defR.previous
       };
-    }
-        } else if (item.id === "yearly") {
-          const defY = structuredClone(DEFAULTS.yearly);
-          const curYear = String(new Date().getFullYear());
-          const years = (saved && typeof saved.years === "object" && saved.years) ? saved.years : {};
-          if (!Object.keys(years).length) {
-            years[curYear] = {
-              scores: Array.isArray(saved?.scores) && saved.scores.length === defY.areas.length
-                ? saved.scores
-                : structuredClone(defY.years[curYear].scores),
-              goals: Array.isArray(saved?.goals) ? saved.goals : structuredClone(defY.years[curYear].goals)
-            };
-          }
-          const activeYear = saved?.activeYear && years[saved.activeYear] ? saved.activeYear : (years[curYear] ? curYear : Object.keys(years)[0]);
-          state.yearly = {
-            ...defY,
-            activeYear,
-            activeAreaTab: defY.areas.includes(saved?.activeAreaTab) ? saved.activeAreaTab : defY.activeAreaTab,
-            years
-          };
-        } else {
-          state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
-        }
-      }
-    }
+    } 
+     
     function renderNav() {
       const html = NAV_ITEMS.map(item =>
         `<button class="nav-btn ${item.id === activeTab ? "active" : ""}" data-tab="${item.id}">${item.label}</button>`
