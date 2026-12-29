@@ -2005,20 +2005,7 @@ function linkedGoalsHtml(areaName) {
       };
     }
 
-    (async () => {
-      await StorageAdapter.init();
-      await loadAllState();
-      renderNav();
-      renderView();
-      bindBackupActions();
-      setStatus(StorageAdapter.db ? "IndexedDB ready (Phuong’s Life Dashboard)." : "Using localStorage fallback.");
-      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
-    })();
-  </script>
-</body>
-</html>
-
-(async () => {
+   (async () => {
   try {
     await StorageAdapter.init();
     await loadAllState();
