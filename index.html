@@ -817,7 +817,7 @@ function linkedGoalsHtml(areaName) {
       const dis = isEditing ? "" : "disabled";
 
       root.innerHTML = `
-        <div class="card">
+      <div class="card">
           <div style="display:grid; grid-template-columns:minmax(0, 1.45fr) minmax(0, 0.95fr); gap:20px; align-items:start;" class="yearly-top-grid">
             <div style="display:flex; flex-direction:column; width:100%; min-width:0;">
               <div>
@@ -846,21 +846,19 @@ function linkedGoalsHtml(areaName) {
                 }).join("")}
               </div>
             </div>
-          </div>
-        </div>
 
-        <div class="card" style="padding:14px 20px;">
-          <div class="row" style="justify-content:center; gap:8px;">
-            <button class="btn primary small" id="y-save-scores">Save Scores</button>
-            <button class="btn small" id="y-edit-scores">${isEditing ? "Done" : "Edit"}</button>
-            <select id="y-year-select" style="width:auto; min-width:86px; padding:6px 10px;">
-              ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""}>${yr}</option>`).join("")}
-            </select>
-            <select id="y-history-select" style="width:auto; min-width:146px; padding:6px 10px;">
-              <option value="">View past year...</option>
-              ${yearList.map(yr => `<option value="${yr}">${yr} (${yr === y.activeYear ? "Current" : "Archive"})</option>`).join("")}
-            </select>
-            <button class="btn small" id="y-add-year">+ Year</button>
+            <div class="row" style="grid-column:1 / -1; justify-content:center; gap:8px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
+              <button class="btn primary small" id="y-save-scores">Save Scores</button>
+              <button class="btn small" id="y-edit-scores">${isEditing ? "Done" : "Edit"}</button>
+              <select id="y-year-select" style="width:auto; min-width:86px; padding:6px 10px;">
+                ${yearList.map(yr => `<option value="${yr}" ${yr === y.activeYear ? "selected" : ""}>${yr}</option>`).join("")}
+              </select>
+              <select id="y-history-select" style="width:auto; min-width:146px; padding:6px 10px;">
+                <option value="">View past year...</option>
+                ${yearList.map(yr => `<option value="${yr}">${yr} (${yr === y.activeYear ? "Current" : "Archive"})</option>`).join("")}
+              </select>
+              <button class="btn small" id="y-add-year">+ Year</button>
+            </div>
           </div>
         </div>
 
