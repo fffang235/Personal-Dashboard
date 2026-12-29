@@ -1184,37 +1184,29 @@
             ${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}
           </div>
           <div class="grid-4" style="margin-bottom:8px;">
-      
             <input id="book-title" placeholder="Book Title" />
             <input id="book-author" placeholder="Author" />
             <input id="book-series" placeholder="Series (Optional)" />
-            <div class="row" style="gap:6px; flex-wrap:nowrap;">
-              <input id="book-track" placeholder="Track #" style="max-width:92px;" />
-              <select id="book-status-new" title="Status">
-                <option value="reading" ${r.tab === "reading" ? "selected" : ""}>Reading</option>
-                <option value="finished" ${r.tab === "finished" ? "selected" : ""}>Finished</option>
-                <option value="tbr" ${r.tab === "tbr" ? "selected" : ""}>TBR</option>
-                <option value="interested" ${r.tab === "interested" ? "selected" : ""}>Interested</option>
-                <option value="dnf" ${r.tab === "dnf" ? "selected" : ""}>DNF</option>
-              </select>
-            </div>
+            <input id="book-track" placeholder="Track #" />
           </div>
 
-          <div class="grid-4" style="margin-bottom:10px;">
+          <div style="display:grid; grid-template-columns:152px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr); gap:8px; margin-bottom:10px;">
             <input id="book-pdate" type="date" title="Purchase Date" />
             <input id="book-where" placeholder="At Bookstore" />
-            <div class="row" style="gap:6px; flex-wrap:nowrap;">
-              <input id="book-price" type="text" inputmode="decimal" placeholder="Price" />
-              <input id="book-currency" type="text" placeholder="Currency" value="VND" style="max-width:90px;" />
-            </div>
-            <div class="row" style="gap:6px; flex-wrap:nowrap;">
-              <input id="book-vnd" type="text" inputmode="numeric" placeholder="In VND" />
-              <button class="btn primary" id="add-book">+ Add Book</button>
-            </div>
+            <input id="book-price" type="text" inputmode="decimal" placeholder="Price" />
+            <input id="book-currency" type="text" placeholder="Currency" value="VND" />
+            <input id="book-vnd" type="text" inputmode="numeric" placeholder="In VND" />
           </div>
 
-          <div style="max-width:260px;">
-           <details class="multi-dd" id="new-fmt-dd">
+          <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto; gap:8px; align-items:center;">
+            <select id="book-status-new" title="Status">
+              <option value="reading" ${r.tab === "reading" ? "selected" : ""}>Reading</option>
+              <option value="finished" ${r.tab === "finished" ? "selected" : ""}>Finished</option>
+              <option value="tbr" ${r.tab === "tbr" ? "selected" : ""}>TBR</option>
+              <option value="interested" ${r.tab === "interested" ? "selected" : ""}>Interested</option>
+              <option value="dnf" ${r.tab === "dnf" ? "selected" : ""}>DNF</option>
+            </select>
+            <details class="multi-dd" id="new-fmt-dd">
               <summary><span id="new-fmt-label">Format</span> <span>▾</span></summary>
               <div class="multi-dd-menu">
                 <label><input type="checkbox" id="new-fmt-audio" value="Audiobook" /> Audiobook</label>
@@ -1222,6 +1214,7 @@
                 <label><input type="checkbox" id="new-fmt-physical" value="Physical" /> Physical</label>
               </div>
             </details>
+            <button class="btn primary" id="add-book">+ Add Book</button>
           </div>
         </div>
 
