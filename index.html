@@ -422,6 +422,35 @@
       color: var(--text-muted);
       opacity: 0.7;
     }
+    .diary-entry-card {
+      position: relative;
+      margin-bottom: 12px;
+      padding: 14px 16px;
+    }
+    .diary-expand-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .diary-entry-header {
+      padding-right: 42px;
+      margin-bottom: 10px;
+    }
+    .diary-entry-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
     .bottom-nav { display: none; }
 
     @media (max-width: 900px) {
@@ -3016,21 +3045,26 @@ function linkedGoalsHtml(areaName) {
           </div>
 
           <div style="margin-top:14px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
-            ${visibleItems.length ? visibleItems.map(it => {
+           ${visibleItems.length ? visibleItems.map(it => {
               const meta = it.meta || {};
               const isExpanded = d.expandedIds.includes(it.id);
+              const expandSvg = isExpanded
+                ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
+                : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
               return `
-                <div class="card card-inner" style="margin-bottom:12px; padding:14px 16px;">
-                  <div class="row" style="justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                    <div class="row" style="gap:6px; flex-wrap:wrap; align-items:center;">
-                      ${it.title ? `<strong style="font-size:14px; margin-right:4px;">${it.title}</strong>` : ""}
-                      <span class="pill">Date: ${meta.date || date}</span>
-                      ${meta.time ? `<span class="pill">Time: ${meta.time}</span>` : ""}
-                      ${meta.location ? `<span class="pill">Location: ${meta.location}</span>` : ""}
-                      ${meta.feeling ? `<span class="pill">Feeling: ${meta.feeling}</span>` : ""}
-                      <button type="button" class="btn small" data-dexp="${it.id}">${isExpanded ? "Collapse" : "Expand"}</button>
+                <div class="card card-inner diary-entry-card">
+                  <button type="button" class="btn small diary-expand-btn" data-dexp="${it.id}" title="${isExpanded ? "Collapse" : "Expand"}" aria-label="${isExpanded ? "Collapse" : "Expand"}">${expandSvg}</button>
+                  <div class="diary-entry-header">
+                    ${it.title ? `<div class="diary-entry-title">${it.title}</div>` : ""}
+                    <div class="row" style="justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <div class="row" style="gap:6px; flex-wrap:wrap; align-items:center;">
+                        <span class="pill">Date: ${meta.date || date}</span>
+                        ${meta.time ? `<span class="pill">Time: ${meta.time}</span>` : ""}
+                        ${meta.location ? `<span class="pill">Location: ${meta.location}</span>` : ""}
+                        ${meta.feeling ? `<span class="pill">Feeling: ${meta.feeling}</span>` : ""}
+                      </div>
+                      <button type="button" class="btn small danger" data-ddel="${it.id}">Delete</button>
                     </div>
-                    <button type="button" class="btn small danger" data-ddel="${it.id}">Delete</button>
                   </div>
                   <div class="overview-note-textarea overview-note-editor" data-dview="${it.id}" style="min-height:0; height:auto; max-height:${isExpanded ? "none" : "180px"}; resize:none; cursor:pointer;" title="Click to open editor">${noteToEditorHtml(it.html)}</div>
                 </div>
