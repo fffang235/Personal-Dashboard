@@ -398,6 +398,25 @@
       font-size: 13px;
       line-height: 1.55;
     }
+    .overview-note-editor blockquote {
+      margin: 8px 0;
+      padding: 6px 12px;
+      border-left: 3px solid var(--accent-2);
+      background: rgba(244, 232, 248, 0.45);
+      border-radius: 0 8px 8px 0;
+      color: #5a4361;
+    }
+    .overview-note-editor a {
+      color: #7c3aed;
+      text-decoration: underline;
+    }
+    .overview-note-editor img {
+      display: block;
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 10px;
+      margin: 8px 0;
+    }
     .bottom-nav { display: none; }
 
     @media (max-width: 900px) {
@@ -921,7 +940,36 @@ function linkedGoalsHtml(areaName) {
       return { values, count: keys.length, invalid: false };
     }
 
-   function renderRadar(root) {
+   function noteToEditorHtml(raw) {
+      const str = String(raw || "").trim();
+      if (!str) return "";
+      if (/<(p|div|ul|ol|li|blockquote|img|a|b|strong|i|em|u|s|strike|br)\b/i.test(str)) {
+        return str;
+      }
+      return str
+        .split(/\n{2,}/)
+        .map(block => {
+          const lines = block.split("\n");
+          const isList = lines.every(l => /^\s*[-*]\s+/.test(l));
+          const fmtInline = t => t
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+            .replace(/\*(.+?)\*/g, "<i>$1</i>")
+            .replace(/~~(.+?)~~/g, "<s>$1</s>");
+          if (isList) {
+            return `<ul>${lines.map(l => `<li>${fmtInline(l.replace(/^\s*[-*]\s+/, ""))}</li>`).join("")}</ul>`;
+          }
+          if (lines.every(l => /^\s*>\s?/.test(l))) {
+            return `<blockquote>${lines.map(l => fmtInline(l.replace(/^\s*>\s?/, ""))).join("<br>")}</blockquote>`;
+          }
+          return `<p>${lines.map(fmtInline).join("<br>")}</p>`;
+        })
+        .join("");
+    }
+
+    function renderRadar(root) {
       document.querySelectorAll(".overview-note-backdrop").forEach(el => el.remove());
       const r = state.radar;
       const todayStr = new Date().toISOString().slice(0, 10);
@@ -1164,6 +1212,8 @@ function linkedGoalsHtml(areaName) {
 
         const backdrop = document.createElement("div");
         backdrop.className = "overview-note-backdrop";
+     const initialHtml = noteToEditorHtml(initialText);
+
         backdrop.innerHTML = `
           <div class="overview-note-popover" role="dialog" aria-modal="true">
             <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
@@ -1177,15 +1227,18 @@ function linkedGoalsHtml(areaName) {
               <button type="button" class="overview-note-toolbtn" id="note-undo-btn" title="Undo (Ctrl/Cmd+Z)" disabled>↶</button>
               <button type="button" class="overview-note-toolbtn" id="note-redo-btn" title="Redo (Ctrl/Cmd+Y)" disabled>↷</button>
               <span class="muted" style="font-size:11px; margin:0 2px;">|</span>
-              <button type="button" class="overview-note-toolbtn" data-fmt="bold" title="Bold (**text**)"><b>B</b></button>
-              <button type="button" class="overview-note-toolbtn" data-fmt="italic" title="Italic (*text*)"><i>I</i></button>
-              <button type="button" class="overview-note-toolbtn" data-fmt="underline" title="Underline (<u>text</u>)"><u>U</u></button>
-              <button type="button" class="overview-note-toolbtn" data-fmt="strike" title="Strike (~~text~~)"><s>S</s></button>
-              <button type="button" class="overview-note-toolbtn" data-fmt="list" title="Bullet (- item)">• List</button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="bold" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="italic" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="underline" title="Underline (Ctrl/Cmd+U)"><u>U</u></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="strike" title="Strike"><s>S</s></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="list" title="Bullet list">• List</button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="quote" title="Quote">“ ” Quote</button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="link" title="Insert link">Link</button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="media" title="Insert GIF / Image URL">GIF / Img</button>
             </div>
-            <textarea class="overview-note-textarea" id="note-popover-textarea" placeholder="Write your note here...">${initialText.replace(/</g, "&lt;")}</textarea>
+            <div class="overview-note-textarea overview-note-editor" id="note-popover-textarea" contenteditable="true" data-placeholder="Write your note here...">${initialHtml}</div>
             <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
-              <span class="muted" id="note-char-count" style="font-size:11px;">${initialText.length} chars</span>
+              <span class="muted" id="note-char-count" style="font-size:11px;">${(initialText || "").length} chars</span>
               <button type="button" class="btn primary small" id="note-save-btn">Save</button>
             </div>
           </div>
@@ -1193,9 +1246,10 @@ function linkedGoalsHtml(areaName) {
 
         const commitAndClose = () => {
           const ta = backdrop.querySelector("#note-popover-textarea");
-          const clean = (ta?.value || "").trim();
-          if (clean) {
-            r.notes[r.entryDate][idx] = clean;
+          const plain = (ta?.innerText || "").replace(/\u00a0/g, " ").trim();
+          const html = (ta?.innerHTML || "").trim();
+          if (plain || /<img\b/i.test(html)) {
+            r.notes[r.entryDate][idx] = html;
           } else {
             delete r.notes[r.entryDate][idx];
           }
@@ -1221,7 +1275,7 @@ function linkedGoalsHtml(areaName) {
         const undoBtn = backdrop.querySelector("#note-undo-btn");
         const redoBtn = backdrop.querySelector("#note-redo-btn");
 
-        const undoStack = [initialText];
+        const undoStack = [initialHtml];
         const redoStack = [];
         const syncHistoryButtons = () => {
           if (undoBtn) undoBtn.disabled = undoStack.length <= 1;
@@ -1235,23 +1289,23 @@ function linkedGoalsHtml(areaName) {
           syncHistoryButtons();
         };
         const updateCount = () => {
-          if (countEl) countEl.textContent = `${ta.value.length} chars`;
+          const len = (ta.innerText || "").replace(/\u00a0/g, " ").trim().length;
+          if (countEl) countEl.textContent = `${len} chars`;
         };
 
         ta.focus();
-        ta.setSelectionRange(ta.value.length, ta.value.length);
         syncHistoryButtons();
 
         ta.oninput = () => {
           updateCount();
-          recordHistory(ta.value);
+          recordHistory(ta.innerHTML);
         };
 
         const applyUndo = () => {
           if (undoStack.length <= 1) return;
           const current = undoStack.pop();
           redoStack.push(current);
-          ta.value = undoStack[undoStack.length - 1];
+          ta.innerHTML = undoStack[undoStack.length - 1];
           updateCount();
           syncHistoryButtons();
           ta.focus();
@@ -1260,7 +1314,7 @@ function linkedGoalsHtml(areaName) {
           if (!redoStack.length) return;
           const next = redoStack.pop();
           undoStack.push(next);
-          ta.value = next;
+          ta.innerHTML = next;
           updateCount();
           syncHistoryButtons();
           ta.focus();
@@ -1269,50 +1323,64 @@ function linkedGoalsHtml(areaName) {
         if (undoBtn) undoBtn.onclick = applyUndo;
         if (redoBtn) redoBtn.onclick = applyRedo;
 
+        const runFormat = fmt => {
+          ta.focus();
+          if (fmt === "bold") {
+            document.execCommand("bold", false, null);
+          } else if (fmt === "italic") {
+            document.execCommand("italic", false, null);
+          } else if (fmt === "underline") {
+            document.execCommand("underline", false, null);
+          } else if (fmt === "strike") {
+            document.execCommand("strikeThrough", false, null);
+          } else if (fmt === "list") {
+            document.execCommand("insertUnorderedList", false, null);
+          } else if (fmt === "quote") {
+            document.execCommand("formatBlock", false, "blockquote");
+          } else if (fmt === "link") {
+            const url = prompt("Paste link URL (https://...):");
+            if (!url) return;
+            const cleanUrl = url.trim();
+            if (!/^https?:\/\//i.test(cleanUrl)) return;
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount && !sel.isCollapsed) {
+              document.execCommand("createLink", false, cleanUrl);
+            } else {
+              document.execCommand("insertHTML", false, `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a>`);
+            }
+          } else if (fmt === "media") {
+            const url = prompt("Paste GIF or Image URL:");
+            if (!url) return;
+            const cleanUrl = url.trim();
+            if (!/^https?:\/\//i.test(cleanUrl)) return;
+            document.execCommand("insertHTML", false, `<img src="${cleanUrl}" alt="note media" /><p><br></p>`);
+          }
+          updateCount();
+          recordHistory(ta.innerHTML);
+        };
+
         ta.addEventListener("keydown", ev => {
-          if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
+          const mod = ev.metaKey || ev.ctrlKey;
+          if (mod && ev.key.toLowerCase() === "z") {
             ev.preventDefault();
             if (ev.shiftKey) applyRedo();
             else applyUndo();
-          } else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "y") {
+          } else if (mod && ev.key.toLowerCase() === "y") {
             ev.preventDefault();
             applyRedo();
+          } else if (mod && ev.key.toLowerCase() === "b") {
+            ev.preventDefault();
+            runFormat("bold");
+          } else if (mod && ev.key.toLowerCase() === "i") {
+            ev.preventDefault();
+            runFormat("italic");
+          } else if (mod && ev.key.toLowerCase() === "u") {
+            ev.preventDefault();
+            runFormat("underline");
           }
         });
 
-        backdrop.querySelectorAll("[data-fmt]").forEach(fb => fb.onclick = () => {
-          const fmt = fb.dataset.fmt;
-          const start = ta.selectionStart ?? 0;
-          const end = ta.selectionEnd ?? 0;
-          const selected = ta.value.slice(start, end);
-          let replacement = selected;
-          let cursorOffset = selected.length;
-
-          if (fmt === "bold") {
-            replacement = `**${selected || "bold"}**`;
-            cursorOffset = selected ? replacement.length : 2;
-          } else if (fmt === "italic") {
-            replacement = `*${selected || "italic"}*`;
-            cursorOffset = selected ? replacement.length : 1;
-          } else if (fmt === "underline") {
-            replacement = `<u>${selected || "underline"}</u>`;
-            cursorOffset = selected ? replacement.length : 3;
-          } else if (fmt === "strike") {
-            replacement = `~~${selected || "strike"}~~`;
-            cursorOffset = selected ? replacement.length : 2;
-          } else if (fmt === "list") {
-            const lines = (selected || "item").split("\n").map(line => line.startsWith("- ") ? line : `- ${line}`);
-            replacement = lines.join("\n");
-            cursorOffset = replacement.length;
-          }
-
-          ta.value = ta.value.slice(0, start) + replacement + ta.value.slice(end);
-          updateCount();
-          recordHistory(ta.value);
-          ta.focus();
-          const nextPos = start + cursorOffset;
-          ta.setSelectionRange(nextPos, nextPos);
-        });
+        backdrop.querySelectorAll("[data-fmt]").forEach(fb => fb.onclick = () => runFormat(fb.dataset.fmt));
 
         backdrop.querySelector("#note-save-btn").onclick = commitAndClose;
         backdrop.querySelector("#note-close-btn").onclick = commitAndClose;
