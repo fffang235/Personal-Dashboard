@@ -417,6 +417,11 @@
       border-radius: 10px;
       margin: 8px 0;
     }
+    .overview-note-editor:empty::before {
+      content: attr(data-placeholder);
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
     .bottom-nav { display: none; }
 
     @media (max-width: 900px) {
@@ -794,11 +799,40 @@
             activeAreaTab: defY.areas.includes(saved?.activeAreaTab) ? saved.activeAreaTab : defY.activeAreaTab,
             years
           };
-        } else {
+       } else {
           state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
         }
       }
 
+      const todayDiary = new Date().toISOString().slice(0, 10);
+      const dSaved = state.diary && typeof state.diary === "object" ? state.diary : {};
+      const legacyArray = Array.isArray(dSaved.entries) ? dSaved.entries : [];
+      const diaryByDate = (dSaved.byDate && typeof dSaved.byDate === "object")
+        ? structuredClone(dSaved.byDate)
+        : {};
+      if (!Object.keys(diaryByDate).length && legacyArray.length) {
+        legacyArray.forEach(item => {
+          const dt = (item?.date && /^\d{4}-\d{2}-\d{2}/.test(item.date))
+            ? item.date.slice(0, 10)
+            : todayDiary;
+          if (!diaryByDate[dt]) {
+            diaryByDate[dt] = {
+              html: item.html || noteToEditorHtml(item.body || ""),
+              meta: {
+                date: dt,
+                time: "00:00",
+                location: item.place || "",
+                feeling: ""
+              }
+            };
+          }
+        });
+      }
+      state.diary = {
+        activeDate: dSaved.activeDate || todayDiary,
+        byDate: diaryByDate,
+        entries: legacyArray
+      };
      const todayStr = new Date().toISOString().slice(0, 10);
       const yearlyAreas = state.yearly?.areas || DEFAULTS.yearly.areas;
       const savedRadar = state.radar || structuredClone(DEFAULTS.radar);
@@ -2671,41 +2705,305 @@ function linkedGoalsHtml(areaName) {
       });
     }
 
-    function renderDiary(root) {
+   function renderDiary(root) {
+      document.querySelectorAll(".diary-note-backdrop").forEach(el => el.remove());
+
       const d = state.diary;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      d.byDate = d.byDate && typeof d.byDate === "object" ? d.byDate : {};
+      if (!d.activeDate) d.activeDate = todayStr;
+
+      const date = d.activeDate;
+      const record = d.byDate[date] || {};
+      const currentHtml = record.html || "";
+      const meta = record.meta || {};
+      const plainCheck = String(currentHtml).replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+      const hasEntry = Boolean(plainCheck || /<img\b/i.test(currentHtml));
+
+      const savedDates = Object.keys(d.byDate)
+        .filter(k => {
+          const rec = d.byDate[k];
+          const txt = String(rec?.html || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+          return Boolean(txt || /<img\b/i.test(rec?.html || ""));
+        })
+        .sort()
+        .reverse();
+
+      const openDiaryPopup = () => {
+        document.querySelectorAll(".diary-note-backdrop").forEach(el => el.remove());
+
+        const nowTime = new Date().toTimeString().slice(0, 5);
+        const initialHtml = noteToEditorHtml(currentHtml);
+        const backdrop = document.createElement("div");
+        backdrop.className = "overview-note-backdrop diary-note-backdrop";
+        backdrop.innerHTML = `
+          <div class="overview-note-popover" role="dialog" aria-modal="true">
+            <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <strong style="font-size:14px;">Diary — ${date}</strong>
+                <div class="muted" style="font-size:11px;">${hasEntry ? "Editing saved entry" : "New entry"} · Scrollable up to 10k+ chars</div>
+              </div>
+              <button type="button" class="btn small" id="diary-pop-close">✕</button>
+            </div>
+
+            <div class="grid-2" style="gap:8px;">
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Date
+                <input type="date" id="diary-pop-date" value="${meta.date || date}" style="padding:6px 8px; font-size:12px;" />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Time
+                <input type="time" id="diary-pop-time" value="${meta.time || nowTime}" style="padding:6px 8px; font-size:12px;" />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Location
+                <input type="text" id="diary-pop-location" value="${String(meta.location || "").replace(/"/g, "&quot;")}" placeholder="e.g. Home, Gym, Cafe..." style="padding:6px 8px; font-size:12px;" />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Feeling
+                <input type="text" id="diary-pop-feeling" value="${String(meta.feeling || "").replace(/"/g, "&quot;")}" placeholder="e.g. Calm, Happy, Tired..." style="padding:6px 8px; font-size:12px;" />
+              </label>
+            </div>
+
+            <div class="overview-note-toolbar">
+              <button type="button" class="overview-note-toolbtn" id="diary-undo-btn" title="Undo (Ctrl/Cmd+Z)" disabled>↶</button>
+              <button type="button" class="overview-note-toolbtn" id="diary-redo-btn" title="Redo (Ctrl/Cmd+Y)" disabled>↷</button>
+              <span class="muted" style="font-size:11px; margin:0 2px;">|</span>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="bold" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="italic" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="underline" title="Underline (Ctrl/Cmd+U)"><u>U</u></button>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="strike" title="Strike"><s>S</s></button>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="list" title="Bullet list">• List</button>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="quote" title="Toggle Quote">Quote</button>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="link" title="Insert link">Link</button>
+              <button type="button" class="overview-note-toolbtn" data-dfmt="media" title="Insert GIF / Image URL">GIF / Img</button>
+            </div>
+
+            <div class="overview-note-textarea overview-note-editor" id="diary-pop-editor" contenteditable="true" data-placeholder="Write your diary here...">${initialHtml}</div>
+
+            <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
+              <span class="muted" id="diary-pop-count" style="font-size:11px;">0 chars</span>
+              <div class="row" style="gap:8px;">
+                <button type="button" class="btn small" id="diary-pop-copy-md">Copy MD</button>
+                <button type="button" class="btn primary small" id="diary-pop-save">Save</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const saveAndClose = async () => {
+          const ed = backdrop.querySelector("#diary-pop-editor");
+          const plain = (ed?.innerText || "").replace(/\u00a0/g, " ").trim();
+          const html = (ed?.innerHTML || "").trim();
+          const targetDate = backdrop.querySelector("#diary-pop-date")?.value || date;
+          const nextMeta = {
+            date: targetDate,
+            time: backdrop.querySelector("#diary-pop-time")?.value || "",
+            location: (backdrop.querySelector("#diary-pop-location")?.value || "").trim(),
+            feeling: (backdrop.querySelector("#diary-pop-feeling")?.value || "").trim()
+          };
+
+          d.activeDate = targetDate;
+          if (plain || /<img\b/i.test(html)) {
+            d.byDate[targetDate] = { html, meta: nextMeta };
+          } else {
+            delete d.byDate[targetDate];
+            if (d.byDate[date] && targetDate !== date) {
+              // giữ nguyên ngày cũ nếu chỉ đổi meta
+            }
+          }
+
+          document.removeEventListener("keydown", onKeyDown);
+          backdrop.remove();
+          await saveModule("diary");
+          renderDiary(root);
+        };
+
+        const onKeyDown = ev => {
+          if (ev.key === "Escape") saveAndClose();
+        };
+
+        backdrop.addEventListener("click", ev => {
+          if (ev.target === backdrop) saveAndClose();
+        });
+
+        document.body.appendChild(backdrop);
+        document.addEventListener("keydown", onKeyDown);
+
+        const ed = backdrop.querySelector("#diary-pop-editor");
+        const countEl = backdrop.querySelector("#diary-pop-count");
+        const undoBtn = backdrop.querySelector("#diary-undo-btn");
+        const redoBtn = backdrop.querySelector("#diary-redo-btn");
+
+        const undoStack = [initialHtml];
+        const redoStack = [];
+        const syncUndoRedo = () => {
+          if (undoBtn) undoBtn.disabled = undoStack.length <= 1;
+          if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+        };
+        const updateCount = () => {
+          const len = (ed.innerText || "").replace(/\u00a0/g, " ").trim().length;
+          if (countEl) countEl.textContent = `${len} chars`;
+        };
+        const pushHistory = val => {
+          if (undoStack[undoStack.length - 1] === val) return;
+          undoStack.push(val);
+          if (undoStack.length > 100) undoStack.shift();
+          redoStack.length = 0;
+          syncUndoRedo();
+        };
+
+        ed.focus();
+        updateCount();
+        syncUndoRedo();
+        ed.oninput = () => {
+          updateCount();
+          pushHistory(ed.innerHTML);
+        };
+
+        const undo = () => {
+          if (undoStack.length <= 1) return;
+          redoStack.push(undoStack.pop());
+          ed.innerHTML = undoStack[undoStack.length - 1];
+          updateCount();
+          syncUndoRedo();
+          ed.focus();
+        };
+        const redo = () => {
+          if (!redoStack.length) return;
+          const next = redoStack.pop();
+          undoStack.push(next);
+          ed.innerHTML = next;
+          updateCount();
+          syncUndoRedo();
+          ed.focus();
+        };
+
+        if (undoBtn) undoBtn.onclick = undo;
+        if (redoBtn) redoBtn.onclick = redo;
+
+        const applyFmt = fmt => {
+          ed.focus();
+          if (fmt === "bold") document.execCommand("bold", false, null);
+          else if (fmt === "italic") document.execCommand("italic", false, null);
+          else if (fmt === "underline") document.execCommand("underline", false, null);
+          else if (fmt === "strike") document.execCommand("strikeThrough", false, null);
+          else if (fmt === "list") document.execCommand("insertUnorderedList", false, null);
+          else if (fmt === "quote") {
+            const sel = window.getSelection();
+            const el = sel?.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+            document.execCommand("formatBlock", false, el?.closest("blockquote") ? "p" : "blockquote");
+          } else if (fmt === "link") {
+            const url = prompt("Paste link URL (https://...):");
+            if (!url || !/^https?:\/\//i.test(url.trim())) return;
+            const clean = url.trim();
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount && !sel.isCollapsed) document.execCommand("createLink", false, clean);
+            else document.execCommand("insertHTML", false, `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>`);
+          } else if (fmt === "media") {
+            const url = prompt("Paste GIF or Image URL:");
+            if (!url || !/^https?:\/\//i.test(url.trim())) return;
+            document.execCommand("insertHTML", false, `<img src="${url.trim()}" alt="diary media" /><p><br></p>`);
+          }
+          updateCount();
+          pushHistory(ed.innerHTML);
+        };
+
+        ed.addEventListener("keydown", ev => {
+          const mod = ev.metaKey || ev.ctrlKey;
+          if (mod && ev.key.toLowerCase() === "z") {
+            ev.preventDefault();
+            if (ev.shiftKey) redo();
+            else undo();
+          } else if (mod && ev.key.toLowerCase() === "y") {
+            ev.preventDefault();
+            redo();
+          } else if (mod && ev.key.toLowerCase() === "b") {
+            ev.preventDefault();
+            applyFmt("bold");
+          } else if (mod && ev.key.toLowerCase() === "i") {
+            ev.preventDefault();
+            applyFmt("italic");
+          } else if (mod && ev.key.toLowerCase() === "u") {
+            ev.preventDefault();
+            applyFmt("underline");
+          }
+        });
+
+        backdrop.querySelectorAll("[data-dfmt]").forEach(b => b.onclick = () => applyFmt(b.dataset.dfmt));
+
+        const copyBtn = backdrop.querySelector("#diary-pop-copy-md");
+        if (copyBtn) {
+          copyBtn.onclick = async () => {
+            const md = editorHtmlToMarkdown(ed.innerHTML);
+            try {
+              await navigator.clipboard.writeText(md);
+              copyBtn.textContent = "Copied!";
+              setTimeout(() => { copyBtn.textContent = "Copy MD"; }, 1200);
+            } catch {
+              prompt("Copy Markdown:", md);
+            }
+          };
+        }
+
+        backdrop.querySelector("#diary-pop-save").onclick = saveAndClose;
+        backdrop.querySelector("#diary-pop-close").onclick = saveAndClose;
+      };
+
       root.innerHTML = `
         <div class="card">
-          <h2>Diary</h2>
-          <div class="grid-3" style="margin-bottom:10px;">
-            <input id="d-title" placeholder="Title..." />
-            <input id="d-place" placeholder="Location..." />
-            <input id="d-photo" type="file" accept="image/*" />
+          <div class="row" style="justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0 0 4px;">Diary</h2>
+              <p class="muted" style="margin:0;">Pick a past date to view or click Edit to open the popup editor.</p>
+            </div>
+            <div class="row" style="gap:8px; flex-wrap:wrap;">
+              <label class="muted" style="display:inline-flex; align-items:center; gap:5px; font-size:12px;">
+                Date
+                <input type="date" id="diary-date-picker" value="${date}" style="width:auto; padding:6px 8px; font-size:12px;" />
+              </label>
+              ${savedDates.length ? `
+                <select id="diary-history-select" style="width:auto; min-width:155px; padding:6px 10px; font-size:12px;">
+                  <option value="">Past entries (${savedDates.length})...</option>
+                  ${savedDates.map(dt => `<option value="${dt}" ${dt === date ? "selected" : ""}>${dt}</option>`).join("")}
+                </select>
+              ` : ""}
+              <button type="button" class="btn primary small" id="diary-edit-btn">${hasEntry ? "Edit" : "Write"}</button>
+            </div>
           </div>
-          <textarea id="d-body" placeholder="Write your entry..."></textarea>
-          <div style="margin-top:10px;"><button class="btn primary" id="add-diary">+ Save Entry</button></div>
+
+          <div style="margin-top:14px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
+            <div class="row" style="gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <span class="pill">Date: ${meta.date || date}</span>
+              ${meta.time ? `<span class="pill">Time: ${meta.time}</span>` : ""}
+              ${meta.location ? `<span class="pill">Location: ${meta.location}</span>` : ""}
+              ${meta.feeling ? `<span class="pill">Feeling: ${meta.feeling}</span>` : ""}
+            </div>
+
+            ${hasEntry ? `
+              <div class="overview-note-textarea overview-note-editor" style="min-height:240px; max-height:60vh; cursor:pointer;" id="diary-view-box" title="Click to Edit">${noteToEditorHtml(currentHtml)}</div>
+            ` : `
+              <div class="muted" style="padding:28px 16px; text-align:center; border-radius:14px; border:1px dashed rgba(124,99,130,0.25);">
+                No diary entry for <b>${date}</b> yet. Click <b>Write</b> to open the popup editor.
+              </div>
+            `}
+          </div>
         </div>
-        ${d.entries.map(e => `
-          <div class="card">
-            <div class="row" style="justify-content:space-between;"><b>${e.title || "Untitled"}</b><span class="muted">${e.date} · ${e.place || ""}</span></div>
-            <p style="margin:8px 0 0; white-space:pre-line;">${e.body}</p>
-            ${e.photo ? `<img class="thumb" src="${e.photo}" alt="${e.title}" />` : ""}
-            <div style="margin-top:8px;"><button class="btn small danger" data-ddel="${e.id}">Delete</button></div>
-          </div>
-        `).join("")}
       `;
-      document.getElementById("add-diary").onclick = async () => {
-        const body = document.getElementById("d-body").value.trim();
-        const title = document.getElementById("d-title").value.trim();
-        if (!body && !title) return;
-        const file = document.getElementById("d-photo").files?.[0];
-        const photo = file ? await fileToCompressedJpg(file) : "";
-        d.entries.unshift({ id: Date.now(), title, place: document.getElementById("d-place").value.trim(), body, photo, date: new Date().toLocaleString("en-US") });
-        await saveModule("diary"); renderDiary(root);
+
+      const pickDate = async nextDate => {
+        if (!nextDate) return;
+        d.activeDate = nextDate;
+        await saveModule("diary");
+        renderDiary(root);
       };
-      root.querySelectorAll("[data-ddel]").forEach(btn => btn.onclick = async () => {
-        d.entries = d.entries.filter(x => x.id !== Number(btn.dataset.ddel));
-        await saveModule("diary"); renderDiary(root);
-      });
+
+      document.getElementById("diary-date-picker").onchange = e => pickDate(e.target.value);
+      const histSel = document.getElementById("diary-history-select");
+      if (histSel) histSel.onchange = e => pickDate(e.target.value);
+      document.getElementById("diary-edit-btn").onclick = openDiaryPopup;
+      const viewBox = document.getElementById("diary-view-box");
+      if (viewBox) viewBox.onclick = openDiaryPopup;
     }
 
     function renderBackup(root) {
