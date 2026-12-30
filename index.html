@@ -303,6 +303,30 @@
       opacity: 0.65;
       cursor: not-allowed;
     }
+    .overview-note-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(110, 79, 118, 0.24);
+      background: rgba(255, 250, 253, 0.85);
+      color: #6E4F76;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+      padding: 0;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .overview-note-btn:hover { transform: scale(1.08); }
+    .overview-note-btn.has-note {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
     .bottom-nav { display: none; }
 
     @media (max-width: 900px) {
@@ -713,7 +737,8 @@
         axes: mergedAxes,
         current: entries[entryDate] ? alignScores(entries[entryDate], 7) : baseCurrent,
         previous: basePrevious,
-        entries,
+       entries,
+        notes: (savedRadar.notes && typeof savedRadar.notes === "object") ? structuredClone(savedRadar.notes) : {},
         entryDate,
         curFrom: savedRadar.curFrom || todayStr,
         curTo: savedRadar.curTo || todayStr,
@@ -884,7 +909,7 @@ function linkedGoalsHtml(areaName) {
             ).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
           </div>
 
-          <div class="row" style="justify-content:center; gap:8px; margin-top:14px;">
+         <div class="row" style="justify-content:center; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
             <label class="muted" style="display:inline-flex; align-items:center; gap:5px; font-size:12px;">
               Date
               <input type="date" id="radar-entry-date" value="${r.entryDate}" style="width:auto; padding:6px 8px; font-size:12px;" />
@@ -920,8 +945,16 @@ function linkedGoalsHtml(areaName) {
                       <span style="font-size:11.5px; font-weight:600; color:var(--text-main); white-space:nowrap;"><b>${i + 1}.</b> ${ax}</span>
                       <span class="muted" data-rmeta="${i}" style="font-size:10px; white-space:nowrap; text-align:right;">Current: ${fmtScore(cVal)} | Previous: ${fmtScore(pVal)}</span>
                     </div>
-                    <div class="overview-slider-wrap">
-                      <input type="range" min="1" max="10" value="${sliderVal}" data-idx="${i}" class="radar-slider" ${dis} />
+                    <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+                      <div class="overview-slider-wrap" style="margin-top:0; flex:1 1 auto;">
+                        <input type="range" min="1" max="10" value="${sliderVal}" data-idx="${i}" class="radar-slider" ${dis} />
+                      </div>
+                      ${(() => {
+                        const noteText = (r.notes?.[r.entryDate]?.[i] || "").trim();
+                        const hasNote = Boolean(noteText);
+                        const escTitle = noteText.replace(/"/g, "&quot;");
+                        return `<button type="button" class="overview-note-btn ${hasNote ? "has-note" : ""}" data-note-idx="${i}" title="${hasNote ? escTitle : "Add mini note"}">${hasNote ? "✓" : "+"}</button>`;
+                      })()}
                     </div>
                   </div>
                 `;
@@ -1043,6 +1076,26 @@ function linkedGoalsHtml(areaName) {
           radarCurrent,
           r.comparePrev ? radarPrev : null
         ).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"');
+      });
+
+     root.querySelectorAll(".overview-note-btn").forEach(btn => btn.onclick = () => {
+        const idx = Number(btn.dataset.noteIdx);
+        r.notes = r.notes && typeof r.notes === "object" ? r.notes : {};
+        if (!r.notes[r.entryDate] || typeof r.notes[r.entryDate] !== "object") {
+          r.notes[r.entryDate] = {};
+        }
+        const currentNote = r.notes[r.entryDate][idx] || "";
+        const axName = r.axes[idx] || `Axis ${idx + 1}`;
+        const nextNote = prompt(`Mini note for "${axName}" (${r.entryDate}):\n(Leave empty to remove)`, currentNote);
+        if (nextNote === null) return;
+        const clean = nextNote.trim();
+        if (clean) {
+          r.notes[r.entryDate][idx] = clean;
+        } else {
+          delete r.notes[r.entryDate][idx];
+        }
+        saveModule("radar");
+        renderRadar(root);
       });
 
       document.getElementById("add-axis").onclick = () => {
