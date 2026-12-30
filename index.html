@@ -2752,6 +2752,7 @@ function linkedGoalsHtml(areaName) {
 
         const nowTime = new Date().toTimeString().slice(0, 5);
         const meta = targetItem?.meta || {};
+        const initialTitle = isNew ? "" : (targetItem?.title || "");
         const initialHtml = isNew ? "" : noteToEditorHtml(targetItem?.html || "");
 
         const backdrop = document.createElement("div");
@@ -2765,6 +2766,11 @@ function linkedGoalsHtml(areaName) {
               </div>
               <button type="button" class="btn small" id="diary-pop-close">✕</button>
             </div>
+
+            <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+              Title
+              <input type="text" id="diary-pop-title" value="${String(initialTitle).replace(/"/g, "&quot;")}" placeholder="Entry title (optional)..." style="padding:6px 10px; font-size:12.5px;" />
+            </label>
 
             <div class="grid-2" style="gap:8px;">
               <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
@@ -2814,6 +2820,7 @@ function linkedGoalsHtml(areaName) {
         const saveAndClose = async () => {
           const ed = backdrop.querySelector("#diary-pop-editor");
           const html = (ed?.innerHTML || "").trim();
+          const title = (backdrop.querySelector("#diary-pop-title")?.value || "").trim();
           const targetDate = backdrop.querySelector("#diary-pop-date")?.value || date;
           const nextMeta = {
             date: targetDate,
@@ -2827,17 +2834,17 @@ function linkedGoalsHtml(areaName) {
           }
           const targetList = d.byDate[targetDate].items;
 
-          if (hasContent(html)) {
+          if (hasContent(html) || title) {
             if (isNew || !targetItem) {
-              targetList.unshift({ id: Date.now(), html, meta: nextMeta });
+              targetList.unshift({ id: Date.now(), title, html, meta: nextMeta });
             } else {
               const oldList = d.byDate[date]?.items || [];
               const oldIdx = oldList.findIndex(x => x.id === targetItem.id);
               if (targetDate === date && oldIdx >= 0) {
-                oldList[oldIdx] = { ...targetItem, html, meta: nextMeta };
+                oldList[oldIdx] = { ...targetItem, title, html, meta: nextMeta };
               } else {
                 if (oldIdx >= 0) oldList.splice(oldIdx, 1);
-                targetList.unshift({ ...targetItem, html, meta: nextMeta });
+                targetList.unshift({ ...targetItem, title, html, meta: nextMeta });
               }
             }
           } else if (!isNew && targetItem) {
@@ -3003,8 +3010,8 @@ function linkedGoalsHtml(areaName) {
                   ${savedDates.map(dt => `<option value="${dt}" ${dt === date ? "selected" : ""}>${dt}</option>`).join("")}
                 </select>
               ` : ""}
-              <button type="button" class="btn primary small" id="diary-edit-btn">${visibleItems.length ? "Edit" : "Write"}</button>
-              <button type="button" class="btn small" id="diary-add-btn" title="Add another diary entry for ${date}">+</button>
+              ${!visibleItems.length ? `<button type="button" class="btn primary small" id="diary-write-btn">Write</button>` : ""}
+              <button type="button" class="btn primary small" id="diary-add-btn" title="Add another diary entry for ${date}">+</button>
             </div>
           </div>
 
@@ -3016,18 +3023,16 @@ function linkedGoalsHtml(areaName) {
                 <div class="card card-inner" style="margin-bottom:12px; padding:14px 16px;">
                   <div class="row" style="justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
                     <div class="row" style="gap:6px; flex-wrap:wrap; align-items:center;">
+                      ${it.title ? `<strong style="font-size:14px; margin-right:4px;">${it.title}</strong>` : ""}
                       <span class="pill">Date: ${meta.date || date}</span>
                       ${meta.time ? `<span class="pill">Time: ${meta.time}</span>` : ""}
                       ${meta.location ? `<span class="pill">Location: ${meta.location}</span>` : ""}
                       ${meta.feeling ? `<span class="pill">Feeling: ${meta.feeling}</span>` : ""}
                       <button type="button" class="btn small" data-dexp="${it.id}">${isExpanded ? "Collapse" : "Expand"}</button>
                     </div>
-                    <div class="row" style="gap:6px;">
-                      <button type="button" class="btn small" data-dedit="${it.id}">Edit</button>
-                      <button type="button" class="btn small danger" data-ddel="${it.id}">Delete</button>
-                    </div>
+                    <button type="button" class="btn small danger" data-ddel="${it.id}">Delete</button>
                   </div>
-                  <div class="overview-note-textarea overview-note-editor" data-dview="${it.id}" style="min-height:0; height:auto; max-height:${isExpanded ? "none" : "180px"}; resize:none; cursor:pointer;" title="Click to Edit">${noteToEditorHtml(it.html)}</div>
+                  <div class="overview-note-textarea overview-note-editor" data-dview="${it.id}" style="min-height:0; height:auto; max-height:${isExpanded ? "none" : "180px"}; resize:none; cursor:pointer;" title="Click to open editor">${noteToEditorHtml(it.html)}</div>
                 </div>
               `;
             }).join("") : `
@@ -3049,7 +3054,8 @@ function linkedGoalsHtml(areaName) {
       document.getElementById("diary-date-picker").onchange = e => pickDate(e.target.value);
       const histSel = document.getElementById("diary-history-select");
       if (histSel) histSel.onchange = e => pickDate(e.target.value);
-      document.getElementById("diary-edit-btn").onclick = () => openDiaryPopup(visibleItems[0] || null, !visibleItems.length);
+      const writeBtn = document.getElementById("diary-write-btn");
+      if (writeBtn) writeBtn.onclick = () => openDiaryPopup(null, true);
       document.getElementById("diary-add-btn").onclick = () => openDiaryPopup(null, true);
 
       root.querySelectorAll("[data-dexp]").forEach(btn => btn.onclick = () => {
@@ -3057,12 +3063,6 @@ function linkedGoalsHtml(areaName) {
         if (d.expandedIds.includes(id)) d.expandedIds = d.expandedIds.filter(x => x !== id);
         else d.expandedIds.push(id);
         renderDiary(root);
-      });
-
-      root.querySelectorAll("[data-dedit]").forEach(btn => btn.onclick = () => {
-        const id = Number(btn.dataset.dedit);
-        const found = items.find(x => x.id === id);
-        if (found) openDiaryPopup(found, false);
       });
 
       root.querySelectorAll("[data-dview]").forEach(box => box.onclick = () => {
