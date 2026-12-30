@@ -685,6 +685,7 @@
         }
       }
 
+     const todayStr = new Date().toISOString().slice(0, 10);
       const yearlyAreas = state.yearly?.areas || DEFAULTS.yearly.areas;
       const savedRadar = state.radar || structuredClone(DEFAULTS.radar);
       const extraAxes = (savedRadar.axes || []).filter(ax => !yearlyAreas.includes(ax));
@@ -695,13 +696,31 @@
         if (typeof arr?.[i] === "number") return arr[i];
         return fallbackVal;
       });
+      const baseCurrent = alignScores(savedRadar.current, 7);
+      const basePrevious = alignScores(savedRadar.previous, 6);
+      const entries = (savedRadar.entries && typeof savedRadar.entries === "object")
+        ? structuredClone(savedRadar.entries)
+        : {};
+      if (!Object.keys(entries).length) {
+        entries[todayStr] = [...baseCurrent];
+      }
+      const entryDate = savedRadar.entryDate && entries[savedRadar.entryDate]
+        ? savedRadar.entryDate
+        : (savedRadar.entryDate || todayStr);
       state.radar = {
         ...structuredClone(DEFAULTS.radar),
         ...savedRadar,
         axes: mergedAxes,
-        current: alignScores(savedRadar.current, 7),
-        previous: alignScores(savedRadar.previous, 6),
-        isEditing: Boolean(savedRadar.isEditing)
+        current: entries[entryDate] ? alignScores(entries[entryDate], 7) : baseCurrent,
+        previous: basePrevious,
+        entries,
+        entryDate,
+        curFrom: savedRadar.curFrom || todayStr,
+        curTo: savedRadar.curTo || todayStr,
+        prevFrom: savedRadar.prevFrom || "",
+        prevTo: savedRadar.prevTo || "",
+        isEditing: Boolean(savedRadar.isEditing),
+        axisEditorOpen: Boolean(savedRadar.axisEditorOpen)
       };
     }
     function renderNav() {
@@ -788,64 +807,137 @@ function linkedGoalsHtml(areaName) {
       (map[activeTab] || renderRadar)(root);
     }
 
-   function renderRadar(root) {
+   function radarRangeStats(entries, axes, fromStr, toStr) {
+      if (!fromStr || !toStr) return { values: null, count: 0, invalid: false };
+      if (fromStr > toStr) return { values: null, count: 0, invalid: true };
+      const keys = Object.keys(entries || {})
+        .filter(k => k >= fromStr && k <= toStr)
+        .sort();
+      if (!keys.length) return { values: null, count: 0, invalid: false };
+      const values = axes.map((ax, i) => {
+        const nums = keys
+          .map(k => entries[k]?.[i])
+          .filter(v => typeof v === "number" && !Number.isNaN(v));
+        if (!nums.length) return null;
+        const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+        return Math.round(avg * 10) / 10;
+      });
+      return { values, count: keys.length, invalid: false };
+    }
+
+    function renderRadar(root) {
       const r = state.radar;
+      const todayStr = new Date().toISOString().slice(0, 10);
       const yearlyAreas = state.yearly?.areas || DEFAULTS.yearly.areas;
       const extraAxes = (r.axes || []).filter(ax => !yearlyAreas.includes(ax));
       r.axes = [...yearlyAreas, ...extraAxes];
-      while (r.current.length < r.axes.length) r.current.push(7);
-      while (r.previous.length < r.axes.length) r.previous.push(6);
+      r.entries = r.entries && typeof r.entries === "object" ? r.entries : {};
+      if (!r.entryDate) r.entryDate = todayStr;
+      if (!r.curFrom) r.curFrom = r.entryDate;
+      if (!r.curTo) r.curTo = r.entryDate;
 
-      const ranges = ["1W", "2W", "3W", "4W", "1M", "2M", "3M", "6M", "1Y", "2Y", "All Time"];
       const isEditing = Boolean(r.isEditing);
       const dis = isEditing ? "" : "disabled";
 
+      const curStats = radarRangeStats(r.entries, r.axes, r.curFrom, r.curTo);
+      const prevStats = radarRangeStats(r.entries, r.axes, r.prevFrom, r.prevTo);
+
+      const entryScores = Array.isArray(r.entries[r.entryDate])
+        ? r.axes.map((_, i) => Number(r.entries[r.entryDate][i] ?? 5))
+        : r.axes.map((_, i) => Number(r.current?.[i] ?? 5));
+
+      const activeCurrent = isEditing
+        ? entryScores
+        : (curStats.values
+            ? curStats.values.map((v, i) => (v === null ? Number(entryScores[i] ?? 5) : v))
+            : entryScores);
+
+      const activePrevious = prevStats.values
+        ? prevStats.values.map((v, i) => (v === null ? 0 : v))
+        : null;
+
+      const fmtScore = v => (v === null || v === undefined || Number.isNaN(v)) ? "—" : v;
+      const savedDates = Object.keys(r.entries).sort().reverse();
+
       root.innerHTML = `
-       <div class="card">
-          <div>
-            <h2 style="margin:0 0 4px;">Overview</h2>
-            <p class="muted" style="margin:0;">13 yearly areas spider web — click Edit to adjust scores or add an axis.</p>
+        <div class="card">
+          <div class="row" style="justify-content:space-between; align-items:flex-start; gap:10px;">
+            <div>
+              <h2 style="margin:0 0 4px;">Overview</h2>
+              <p class="muted" style="margin:0;">
+                13 yearly areas · 1 entry per day (edit & Done overwrites that date).
+                ${curStats.invalid ? `<span style="color:#8f2d4b;">Current From must be &le; To.</span>` : ""}
+                ${prevStats.invalid ? `<span style="color:#8f2d4b;">Previous From must be &le; To.</span>` : ""}
+              </p>
+            </div>
+            <div class="row" style="gap:6px;">
+              <span class="pill">Current: ${curStats.count}d</span>
+              <span class="pill ${r.comparePrev ? "active" : ""}">Previous: ${prevStats.count}d</span>
+            </div>
           </div>
 
           <div class="radar-box" style="margin-top:14px;">
-            ${radarSvg(r.axes.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), r.current, r.comparePrev ? r.previous : null).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
+            ${radarSvg(
+              r.axes.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`),
+              activeCurrent,
+              r.comparePrev ? activePrevious : null
+            ).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
           </div>
 
-         <div class="row" style="justify-content:center; gap:8px; margin-top:14px;">
-            <select id="radar-range-select" style="width:auto; min-width:118px; padding:7px 10px;">
-              ${ranges.map(rg => `<option value="${rg}" ${r.range === rg ? "selected" : ""}>${rg}</option>`).join("")}
-            </select>
+          <div class="row" style="justify-content:center; gap:8px; margin-top:14px;">
+            <label class="muted" style="display:inline-flex; align-items:center; gap:5px; font-size:12px;">
+              Date
+              <input type="date" id="radar-entry-date" value="${r.entryDate}" style="width:auto; padding:6px 8px; font-size:12px;" />
+            </label>
             <button class="pill ${r.comparePrev ? "active" : ""}" id="toggle-prev">Compare Previous</button>
-            <label class="muted" style="display:inline-flex; align-items:center; gap:5px; font-size:12px;">
-              From
-              <input type="date" id="radar-date-from" value="${r.dateFrom || ""}" style="width:auto; padding:6px 8px; font-size:12px;" />
-            </label>
-            <label class="muted" style="display:inline-flex; align-items:center; gap:5px; font-size:12px;">
-              To
-              <input type="date" id="radar-date-to" value="${r.dateTo || ""}" style="width:auto; padding:6px 8px; font-size:12px;" />
-            </label>
             <button class="btn primary small" id="radar-edit-btn">${isEditing ? "Done" : "Edit"}</button>
           </div>
 
+          <div class="row" style="justify-content:center; gap:12px; margin-top:10px;">
+            <div class="row" style="gap:5px;">
+              <span class="muted" style="font-size:12px;"><b>Current</b> From</span>
+              <input type="date" id="radar-cur-from" value="${r.curFrom || ""}" style="width:auto; padding:5px 7px; font-size:12px;" />
+              <span class="muted" style="font-size:12px;">To</span>
+              <input type="date" id="radar-cur-to" value="${r.curTo || ""}" style="width:auto; padding:5px 7px; font-size:12px;" />
+            </div>
+            <div class="row" style="gap:5px;">
+              <span class="muted" style="font-size:12px;"><b>Previous</b> From</span>
+              <input type="date" id="radar-prev-from" value="${r.prevFrom || ""}" style="width:auto; padding:5px 7px; font-size:12px;" />
+              <span class="muted" style="font-size:12px;">To</span>
+              <input type="date" id="radar-prev-to" value="${r.prevTo || ""}" style="width:auto; padding:5px 7px; font-size:12px;" />
+            </div>
+          </div>
+
           <div style="margin-top:16px; padding-top:16px; border-top:1px solid rgba(124,99,130,0.14);">
-           <div class="grid-2" style="gap:10px 40px; align-items:start;">
-              ${r.axes.map((ax, i) => `
-                <div>
-                  <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:nowrap;">
-                    <span style="font-size:11.5px; font-weight:600; color:var(--text-main); white-space:nowrap;"><b>${i + 1}.</b> ${ax}</span>
-                    <span class="muted" data-rmeta="${i}" style="font-size:10px; white-space:nowrap; text-align:right;">Current: ${r.current[i]} | Previous: ${r.previous[i]}</span>
+            <div class="grid-2" style="gap:10px 40px; align-items:start;">
+              ${r.axes.map((ax, i) => {
+                const cVal = isEditing ? entryScores[i] : curStats.values?.[i];
+                const pVal = prevStats.values?.[i];
+                const sliderVal = Math.max(1, Math.min(10, Math.round(Number(entryScores[i] ?? 5))));
+                return `
+                  <div>
+                    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:nowrap;">
+                      <span style="font-size:11.5px; font-weight:600; color:var(--text-main); white-space:nowrap;"><b>${i + 1}.</b> ${ax}</span>
+                      <span class="muted" data-rmeta="${i}" style="font-size:10px; white-space:nowrap; text-align:right;">Current: ${fmtScore(cVal)} | Previous: ${fmtScore(pVal)}</span>
+                    </div>
+                    <div class="overview-slider-wrap">
+                      <input type="range" min="1" max="10" value="${sliderVal}" data-idx="${i}" class="radar-slider" ${dis} />
+                    </div>
                   </div>
-                  <div class="overview-slider-wrap">
-                    <input type="range" min="1" max="10" value="${r.current[i]}" data-idx="${i}" class="radar-slider" ${dis} />
-                  </div>
-                </div>
-              `).join("")}
+                `;
+              }).join("")}
             </div>
 
-          <div class="row" style="margin-top:14px; gap:8px;">
+            <div class="row" style="margin-top:14px; gap:8px;">
               <input id="new-axis" placeholder="Add new axis..." style="max-width:220px;" ${dis} />
               <button class="btn small" id="add-axis" ${dis}>+ Add Axis</button>
               <button class="btn small" id="edit-axis-btn" ${dis}>${r.axisEditorOpen ? "Close Edit Axis" : "Edit Axis"}</button>
+              ${savedDates.length ? `
+                <select id="radar-history-date" style="width:auto; min-width:165px; padding:6px 10px; margin-left:auto;">
+                  <option value="">History (${savedDates.length} days)...</option>
+                  ${savedDates.map(d => `<option value="${d}" ${d === r.entryDate ? "selected" : ""}>${d}</option>`).join("")}
+                </select>
+              ` : ""}
             </div>
 
             ${(r.isEditing && r.axisEditorOpen) ? `
@@ -865,11 +957,20 @@ function linkedGoalsHtml(areaName) {
         </div>
       `;
 
-      document.getElementById("radar-range-select").onchange = e => {
-        r.range = e.target.value;
+      const selectDate = d => {
+        if (!d) return;
+        r.entryDate = d;
+        if (!r.entries[d]) {
+          r.entries[d] = r.axes.map((_, i) => Number(entryScores[i] ?? 5));
+        }
+        r.current = [...r.entries[d]];
         saveModule("radar");
         renderRadar(root);
       };
+
+      document.getElementById("radar-entry-date").onchange = e => selectDate(e.target.value);
+      const histSel = document.getElementById("radar-history-date");
+      if (histSel) histSel.onchange = e => selectDate(e.target.value);
 
       document.getElementById("toggle-prev").onclick = () => {
         r.comparePrev = !r.comparePrev;
@@ -877,19 +978,40 @@ function linkedGoalsHtml(areaName) {
         renderRadar(root);
       };
 
-      document.getElementById("radar-date-from").onchange = e => {
-        r.dateFrom = e.target.value;
+      document.getElementById("radar-cur-from").onchange = e => {
+        r.curFrom = e.target.value;
         saveModule("radar");
+        renderRadar(root);
       };
-
-      document.getElementById("radar-date-to").onchange = e => {
-        r.dateTo = e.target.value;
+      document.getElementById("radar-cur-to").onchange = e => {
+        r.curTo = e.target.value;
         saveModule("radar");
+        renderRadar(root);
+      };
+      document.getElementById("radar-prev-from").onchange = e => {
+        r.prevFrom = e.target.value;
+        saveModule("radar");
+        renderRadar(root);
+      };
+      document.getElementById("radar-prev-to").onchange = e => {
+        r.prevTo = e.target.value;
+        saveModule("radar");
+        renderRadar(root);
       };
 
       document.getElementById("radar-edit-btn").onclick = () => {
-        r.isEditing = !r.isEditing;
-        if (!r.isEditing) saveModule("radar");
+        if (r.isEditing) {
+          r.entries[r.entryDate] = [...entryScores];
+          r.current = [...entryScores];
+          r.axisEditorOpen = false;
+          r.isEditing = false;
+          saveModule("radar");
+        } else {
+          if (!r.entries[r.entryDate]) {
+            r.entries[r.entryDate] = [...entryScores];
+          }
+          r.isEditing = true;
+        }
         renderRadar(root);
       };
 
@@ -897,14 +1019,30 @@ function linkedGoalsHtml(areaName) {
         if (!r.isEditing) return;
         const idx = Number(sl.dataset.idx);
         const val = Number(sl.value);
-        r.current[idx] = val;
+        if (!Array.isArray(r.entries[r.entryDate])) {
+          r.entries[r.entryDate] = [...entryScores];
+        }
+        r.entries[r.entryDate][idx] = val;
+        entryScores[idx] = val;
+        r.current = [...entryScores];
+
+        const updatedCur = radarRangeStats(r.entries, r.axes, r.curFrom, r.curTo);
+        const updatedPrev = radarRangeStats(r.entries, r.axes, r.prevFrom, r.prevTo);
         const meta = root.querySelector(`[data-rmeta="${idx}"]`);
-        if (meta) meta.textContent = `Current: ${val} | Previous: ${r.previous[idx]}`;
+        if (meta) {
+          meta.textContent = `Current: ${fmtScore(updatedCur.values?.[idx] ?? val)} | Previous: ${fmtScore(updatedPrev.values?.[idx])}`;
+        }
+        const radarCurrent = updatedCur.values
+          ? updatedCur.values.map((v, i) => (v === null ? entryScores[i] : v))
+          : entryScores;
+        const radarPrev = updatedPrev.values
+          ? updatedPrev.values.map(v => (v === null ? 0 : v))
+          : null;
         root.querySelector(".radar-box").innerHTML = radarSvg(
           r.axes.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`),
-          r.current,
-          r.comparePrev ? r.previous : null
-        );
+          radarCurrent,
+          r.comparePrev ? radarPrev : null
+        ).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"');
       });
 
       document.getElementById("add-axis").onclick = () => {
@@ -913,8 +1051,10 @@ function linkedGoalsHtml(areaName) {
         const val = inp.value.trim();
         if (!val) return;
         r.axes.push(val);
-        r.current.push(5);
-        r.previous.push(5);
+        Object.keys(r.entries).forEach(k => {
+          if (Array.isArray(r.entries[k])) r.entries[k].push(5);
+        });
+        r.current = [...(r.entries[r.entryDate] || [])];
         if (state.yearly && Array.isArray(state.yearly.areas) && !state.yearly.areas.includes(val)) {
           state.yearly.areas.push(val);
           Object.values(state.yearly.years || {}).forEach(yr => {
@@ -970,8 +1110,10 @@ function linkedGoalsHtml(areaName) {
             if (r.axes.length <= 3) return;
             const removedName = r.axes[idx];
             r.axes.splice(idx, 1);
-            r.current.splice(idx, 1);
-            r.previous.splice(idx, 1);
+            Object.keys(r.entries).forEach(k => {
+              if (Array.isArray(r.entries[k])) r.entries[k].splice(idx, 1);
+            });
+            r.current = [...(r.entries[r.entryDate] || [])];
             if (state.yearly && Array.isArray(state.yearly.areas)) {
               const yIdx = state.yearly.areas.indexOf(removedName);
               if (yIdx >= 0) {
