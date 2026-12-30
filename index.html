@@ -1966,9 +1966,9 @@ function linkedGoalsHtml(areaName) {
               </div>
               ${t.tasks.map(task => `
                 <div class="list-item" style="padding:8px 10px;">
-                  <label class="row" style="gap:6px;">
+                  <label class="row" style="gap:6px; flex:1; min-width:0;">
                     <input type="checkbox" ${task.done ? "checked" : ""} data-dtid="${task.id}" style="width:auto;" />
-                    <span style="text-decoration:${task.done ? "line-through" : "none"}; opacity:${task.done ? 0.6 : 1};">${task.title}</span>
+                    <span data-dtedit="${task.id}" style="font-size:12px; cursor:pointer; text-decoration:${task.done ? "line-through" : "none"}; opacity:${task.done ? 0.6 : 1};">${task.title}</span>
                   </label>
                   <button class="btn small danger" data-dtdel="${task.id}">✕</button>
                 </div>
@@ -2118,6 +2118,68 @@ function linkedGoalsHtml(areaName) {
         const item = t.tasks.find(x => x.id === Number(cb.dataset.dtid));
         if (item) { item.done = cb.checked; saveModule("todo"); renderTodo(root); }
       });
+      root.querySelectorAll("[data-dtedit]").forEach(span => span.onclick = e => {
+        e.preventDefault();
+        const taskId = Number(span.dataset.dtedit);
+        const task = t.tasks.find(x => x.id === taskId);
+        if (!task) return;
+
+        document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
+        const backdrop = document.createElement("div");
+        backdrop.className = "dp-modal-backdrop";
+        backdrop.innerHTML = `
+          <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(540px,100%);">
+            <div class="row" style="justify-content:space-between; align-items:center;">
+              <strong>Edit Task</strong>
+              <button type="button" class="btn small" id="dp-edit-close">✕</button>
+            </div>
+            <input type="text" id="dp-e-title" value="${String(task.title || "").replace(/"/g, "&quot;")}" placeholder="Title..." />
+            <div class="grid-2" style="gap:8px;">
+              <label class="muted" style="font-size:11px;">From
+                <input type="time" id="dp-e-from" value="${task.from || ""}" />
+              </label>
+              <label class="muted" style="font-size:11px;">To
+                <input type="time" id="dp-e-to" value="${task.to || ""}" />
+              </label>
+            </div>
+            <input type="text" id="dp-e-loc" value="${String(task.location || "").replace(/"/g, "&quot;")}" placeholder="Location..." />
+            <input type="text" id="dp-e-others" value="${String(task.others || "").replace(/"/g, "&quot;")}" placeholder="Others (note / URL)..." />
+            <div class="muted" style="font-size:11px;">Click outside or press Esc to auto-save.</div>
+          </div>
+        `;
+
+        const saveAndClose = () => {
+          const title = (backdrop.querySelector("#dp-e-title")?.value || "").trim();
+          const from = backdrop.querySelector("#dp-e-from")?.value || "";
+          const to = backdrop.querySelector("#dp-e-to")?.value || "";
+          const location = (backdrop.querySelector("#dp-e-loc")?.value || "").trim();
+          const others = (backdrop.querySelector("#dp-e-others")?.value || "").trim();
+
+          task.title = title || task.title || "Untitled";
+          task.from = from;
+          task.to = to;
+          task.location = location;
+          task.others = others;
+          if (from && /^\d{2}:\d{2}/.test(from)) {
+            task.hour = Number(from.slice(0, 2));
+          }
+
+          document.removeEventListener("keydown", onEsc);
+          backdrop.remove();
+          saveModule("todo");
+          renderTodo(root);
+        };
+
+        const onEsc = ev => { if (ev.key === "Escape") saveAndClose(); };
+        backdrop.addEventListener("click", ev => { if (ev.target === backdrop) saveAndClose(); });
+        document.body.appendChild(backdrop);
+        document.addEventListener("keydown", onEsc);
+
+        const titleInp = backdrop.querySelector("#dp-e-title");
+        titleInp.focus();
+        backdrop.querySelector("#dp-edit-close").onclick = saveAndClose;
+      });
+
       root.querySelectorAll("[data-dtdel]").forEach(btn => btn.onclick = () => {
         t.tasks = t.tasks.filter(x => x.id !== Number(btn.dataset.dtdel));
         saveModule("todo"); renderTodo(root);
