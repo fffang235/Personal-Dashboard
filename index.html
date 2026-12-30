@@ -794,29 +794,10 @@
             activeAreaTab: defY.areas.includes(saved?.activeAreaTab) ? saved.activeAreaTab : defY.activeAreaTab,
             years
           };
-       } else {
+        } else {
           state[item.id] = saved ?? structuredClone(DEFAULTS[item.id]);
         }
       }
-
-      const todayDiaryStr = new Date().toISOString().slice(0, 10);
-      const savedDiary = state.diary || {};
-      const diaryEntries = (savedDiary.entries && typeof savedDiary.entries === "object")
-        ? structuredClone(savedDiary.entries)
-        : {};
-      if (savedDiary.text && !diaryEntries[todayDiaryStr]) {
-        diaryEntries[todayDiaryStr] = savedDiary.text;
-      }
-      const diaryMeta = (savedDiary.meta && typeof savedDiary.meta === "object")
-        ? structuredClone(savedDiary.meta)
-        : {};
-      state.diary = {
-        ...structuredClone(DEFAULTS.diary || {}),
-        ...savedDiary,
-        entries: diaryEntries,
-        meta: diaryMeta,
-        activeDate: savedDiary.activeDate || todayDiaryStr
-      };
 
      const todayStr = new Date().toISOString().slice(0, 10);
       const yearlyAreas = state.yearly?.areas || DEFAULTS.yearly.areas;
@@ -1026,241 +1007,6 @@ function linkedGoalsHtml(areaName) {
         return inner;
       };
       return Array.from(box.childNodes).map(walk).join("").replace(/\n{3,}/g, "\n\n").trim();
-    }
-
-    function openRichNotePopover({
-      title,
-      subtitle,
-      initialText,
-      initialMeta,
-      defaultDate,
-      onSave,
-      onAfterClose
-    }) {
-      document.querySelectorAll(".overview-note-backdrop").forEach(el => el.remove());
-
-      const initialHtml = noteToEditorHtml(initialText);
-      const nowTime = new Date().toTimeString().slice(0, 5);
-      const meta = initialMeta || {};
-      const metaDate = meta.date || defaultDate;
-      const metaTime = meta.time || nowTime;
-      const metaLocation = meta.location || "";
-      const metaFeeling = meta.feeling || "";
-
-      const backdrop = document.createElement("div");
-      backdrop.className = "overview-note-backdrop";
-      backdrop.innerHTML = `
-        <div class="overview-note-popover" role="dialog" aria-modal="true">
-          <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
-            <div>
-              <strong style="font-size:14px;">${title}</strong>
-              <div class="muted" style="font-size:11px;">${subtitle}</div>
-            </div>
-            <button type="button" class="btn small" id="note-close-btn">✕</button>
-          </div>
-
-          <div class="grid-2" style="gap:8px;">
-            <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
-              Date
-              <input type="date" id="note-meta-date" value="${metaDate}" style="padding:6px 8px; font-size:12px;" />
-            </label>
-            <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
-              Time
-              <input type="time" id="note-meta-time" value="${metaTime}" style="padding:6px 8px; font-size:12px;" />
-            </label>
-            <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
-              Location
-              <input type="text" id="note-meta-location" value="${metaLocation.replace(/"/g, "&quot;")}" placeholder="e.g. Home, Gym, Cafe..." style="padding:6px 8px; font-size:12px;" />
-            </label>
-            <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
-              Feeling
-              <input type="text" id="note-meta-feeling" value="${metaFeeling.replace(/"/g, "&quot;")}" placeholder="e.g. Calm, Happy, Tired..." style="padding:6px 8px; font-size:12px;" />
-            </label>
-          </div>
-
-          <div class="overview-note-toolbar">
-            <button type="button" class="overview-note-toolbtn" id="note-undo-btn" title="Undo (Ctrl/Cmd+Z)" disabled>↶</button>
-            <button type="button" class="overview-note-toolbtn" id="note-redo-btn" title="Redo (Ctrl/Cmd+Y)" disabled>↷</button>
-            <span class="muted" style="font-size:11px; margin:0 2px;">|</span>
-            <button type="button" class="overview-note-toolbtn" data-fmt="bold" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
-            <button type="button" class="overview-note-toolbtn" data-fmt="italic" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
-            <button type="button" class="overview-note-toolbtn" data-fmt="underline" title="Underline (Ctrl/Cmd+U)"><u>U</u></button>
-            <button type="button" class="overview-note-toolbtn" data-fmt="strike" title="Strike"><s>S</s></button>
-            <button type="button" class="overview-note-toolbtn" data-fmt="list" title="Bullet list">• List</button>
-            <button type="button" class="overview-note-toolbtn" data-fmt="quote" title="Toggle Quote">Quote</button>
-            <button type="button" class="overview-note-toolbtn" data-fmt="link" title="Insert link">Link</button>
-            <button type="button" class="overview-note-toolbtn" data-fmt="media" title="Insert GIF / Image URL">GIF / Img</button>
-          </div>
-
-          <div class="overview-note-textarea overview-note-editor" id="note-popover-textarea" contenteditable="true" data-placeholder="Write your note here...">${initialHtml}</div>
-
-          <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
-            <span class="muted" id="note-char-count" style="font-size:11px;">${(initialText || "").length} chars</span>
-            <div class="row" style="gap:8px;">
-              <button type="button" class="btn small" id="note-copy-md-btn" title="Copy formatted text as Markdown">Copy MD</button>
-              <button type="button" class="btn primary small" id="note-save-btn">Save</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      const commitAndClose = () => {
-        const ta = backdrop.querySelector("#note-popover-textarea");
-        const plain = (ta?.innerText || "").replace(/\u00a0/g, " ").trim();
-        const html = (ta?.innerHTML || "").trim();
-        const nextMeta = {
-          date: backdrop.querySelector("#note-meta-date")?.value || defaultDate,
-          time: backdrop.querySelector("#note-meta-time")?.value || "",
-          location: (backdrop.querySelector("#note-meta-location")?.value || "").trim(),
-          feeling: (backdrop.querySelector("#note-meta-feeling")?.value || "").trim()
-        };
-        onSave({
-          hasContent: Boolean(plain || /<img\b/i.test(html)),
-          html,
-          plain,
-          meta: nextMeta
-        });
-        document.removeEventListener("keydown", onKeyDown);
-        backdrop.remove();
-        if (typeof onAfterClose === "function") onAfterClose(nextMeta);
-      };
-
-      const onKeyDown = ev => {
-        if (ev.key === "Escape") commitAndClose();
-      };
-
-      backdrop.addEventListener("click", ev => {
-        if (ev.target === backdrop) commitAndClose();
-      });
-
-      document.body.appendChild(backdrop);
-      document.addEventListener("keydown", onKeyDown);
-
-      const ta = backdrop.querySelector("#note-popover-textarea");
-      const countEl = backdrop.querySelector("#note-char-count");
-      const undoBtn = backdrop.querySelector("#note-undo-btn");
-      const redoBtn = backdrop.querySelector("#note-redo-btn");
-
-      const undoStack = [initialHtml];
-      const redoStack = [];
-      const syncHistoryButtons = () => {
-        if (undoBtn) undoBtn.disabled = undoStack.length <= 1;
-        if (redoBtn) redoBtn.disabled = redoStack.length === 0;
-      };
-      const recordHistory = val => {
-        if (undoStack[undoStack.length - 1] === val) return;
-        undoStack.push(val);
-        if (undoStack.length > 100) undoStack.shift();
-        redoStack.length = 0;
-        syncHistoryButtons();
-      };
-      const updateCount = () => {
-        const len = (ta.innerText || "").replace(/\u00a0/g, " ").trim().length;
-        if (countEl) countEl.textContent = `${len} chars`;
-      };
-
-      ta.focus();
-      syncHistoryButtons();
-      ta.oninput = () => {
-        updateCount();
-        recordHistory(ta.innerHTML);
-      };
-
-      const applyUndo = () => {
-        if (undoStack.length <= 1) return;
-        redoStack.push(undoStack.pop());
-        ta.innerHTML = undoStack[undoStack.length - 1];
-        updateCount();
-        syncHistoryButtons();
-        ta.focus();
-      };
-      const applyRedo = () => {
-        if (!redoStack.length) return;
-        const next = redoStack.pop();
-        undoStack.push(next);
-        ta.innerHTML = next;
-        updateCount();
-        syncHistoryButtons();
-        ta.focus();
-      };
-
-      if (undoBtn) undoBtn.onclick = applyUndo;
-      if (redoBtn) redoBtn.onclick = applyRedo;
-
-      const runFormat = fmt => {
-        ta.focus();
-        if (fmt === "bold") document.execCommand("bold", false, null);
-        else if (fmt === "italic") document.execCommand("italic", false, null);
-        else if (fmt === "underline") document.execCommand("underline", false, null);
-        else if (fmt === "strike") document.execCommand("strikeThrough", false, null);
-        else if (fmt === "list") document.execCommand("insertUnorderedList", false, null);
-        else if (fmt === "quote") {
-          const sel = window.getSelection();
-          const anchorEl = sel?.anchorNode
-            ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)
-            : null;
-          const insideQuote = anchorEl && anchorEl.closest("blockquote");
-          document.execCommand("formatBlock", false, insideQuote ? "p" : "blockquote");
-        } else if (fmt === "link") {
-          const url = prompt("Paste link URL (https://...):");
-          if (!url || !/^https?:\/\//i.test(url.trim())) return;
-          const cleanUrl = url.trim();
-          const sel = window.getSelection();
-          if (sel && sel.rangeCount && !sel.isCollapsed) {
-            document.execCommand("createLink", false, cleanUrl);
-          } else {
-            document.execCommand("insertHTML", false, `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a>`);
-          }
-        } else if (fmt === "media") {
-          const url = prompt("Paste GIF or Image URL:");
-          if (!url || !/^https?:\/\//i.test(url.trim())) return;
-          const cleanUrl = url.trim();
-          document.execCommand("insertHTML", false, `<img src="${cleanUrl}" alt="note media" /><p><br></p>`);
-        }
-        updateCount();
-        recordHistory(ta.innerHTML);
-      };
-
-      ta.addEventListener("keydown", ev => {
-        const mod = ev.metaKey || ev.ctrlKey;
-        if (mod && ev.key.toLowerCase() === "z") {
-          ev.preventDefault();
-          if (ev.shiftKey) applyRedo();
-          else applyUndo();
-        } else if (mod && ev.key.toLowerCase() === "y") {
-          ev.preventDefault();
-          applyRedo();
-        } else if (mod && ev.key.toLowerCase() === "b") {
-          ev.preventDefault();
-          runFormat("bold");
-        } else if (mod && ev.key.toLowerCase() === "i") {
-          ev.preventDefault();
-          runFormat("italic");
-        } else if (mod && ev.key.toLowerCase() === "u") {
-          ev.preventDefault();
-          runFormat("underline");
-        }
-      });
-
-      backdrop.querySelectorAll("[data-fmt]").forEach(fb => fb.onclick = () => runFormat(fb.dataset.fmt));
-
-      const copyMdBtn = backdrop.querySelector("#note-copy-md-btn");
-      if (copyMdBtn) {
-        copyMdBtn.onclick = async () => {
-          const md = editorHtmlToMarkdown(ta.innerHTML);
-          try {
-            await navigator.clipboard.writeText(md);
-            const old = copyMdBtn.textContent;
-            copyMdBtn.textContent = "Copied!";
-            setTimeout(() => { copyMdBtn.textContent = old; }, 1200);
-          } catch {
-            prompt("Copy Markdown:", md);
-          }
-        };
-      }
-
-      backdrop.querySelector("#note-save-btn").onclick = commitAndClose;
-      backdrop.querySelector("#note-close-btn").onclick = commitAndClose;
     }
 
     function renderRadar(root) {
@@ -1494,32 +1240,112 @@ function linkedGoalsHtml(areaName) {
 
      root.querySelectorAll(".overview-note-btn").forEach(btn => btn.onclick = e => {
         e.stopPropagation();
+        document.querySelectorAll(".overview-note-backdrop").forEach(el => el.remove());
+
         const idx = Number(btn.dataset.noteIdx);
         r.notes = r.notes && typeof r.notes === "object" ? r.notes : {};
         if (!r.notes[r.entryDate] || typeof r.notes[r.entryDate] !== "object") {
           r.notes[r.entryDate] = {};
         }
+        const axName = r.axes[idx] || `Axis ${idx + 1}`;
+        const initialText = r.notes[r.entryDate][idx] || "";
+
+        const backdrop = document.createElement("div");
+        backdrop.className = "overview-note-backdrop";
+     const initialHtml = noteToEditorHtml(initialText);
         r.noteMeta = r.noteMeta && typeof r.noteMeta === "object" ? r.noteMeta : {};
         if (!r.noteMeta[r.entryDate] || typeof r.noteMeta[r.entryDate] !== "object") {
           r.noteMeta[r.entryDate] = {};
         }
-        const axName = r.axes[idx] || `Axis ${idx + 1}`;
+        const meta = r.noteMeta[r.entryDate][idx] || {};
+        const nowTime = new Date().toTimeString().slice(0, 5);
+        const metaDate = meta.date || r.entryDate;
+        const metaTime = meta.time || nowTime;
+        const metaLocation = meta.location || "";
+        const metaFeeling = meta.feeling || "";
 
-        openRichNotePopover({
-          title: `${idx + 1}. ${axName}`,
-          subtitle: `Date: ${r.entryDate} · Scrollable up to 10k+ chars`,
-          initialText: r.notes[r.entryDate][idx] || "",
-          initialMeta: r.noteMeta[r.entryDate][idx] || {},
-          defaultDate: r.entryDate,
-          onSave: ({ hasContent, html, meta }) => {
-            if (hasContent) r.notes[r.entryDate][idx] = html;
-            else delete r.notes[r.entryDate][idx];
-            r.noteMeta[r.entryDate][idx] = meta;
-            saveModule("radar");
-          },
-          onAfterClose: () => renderRadar(root)
+        backdrop.innerHTML = `
+          <div class="overview-note-popover" role="dialog" aria-modal="true">
+            <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <strong style="font-size:14px;">${idx + 1}. ${axName}</strong>
+                <div class="muted" style="font-size:11px;">Date: ${r.entryDate} · Scrollable up to 10k+ chars</div>
+              </div>
+              <button type="button" class="btn small" id="note-close-btn">✕</button>
+            </div>
+
+            <div class="grid-2" style="gap:8px;">
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Date
+                <input type="date" id="note-meta-date" value="${metaDate}" style="padding:6px 8px; font-size:12px;" />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Time
+                <input type="time" id="note-meta-time" value="${metaTime}" style="padding:6px 8px; font-size:12px;" />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Location
+                <input type="text" id="note-meta-location" value="${metaLocation.replace(/"/g, "&quot;")}" placeholder="e.g. Home, Gym, Cafe..." style="padding:6px 8px; font-size:12px;" />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                Feeling
+                <input type="text" id="note-meta-feeling" value="${metaFeeling.replace(/"/g, "&quot;")}" placeholder="e.g. Calm, Happy, Tired..." style="padding:6px 8px; font-size:12px;" />
+              </label>
+            </div>
+
+            <div class="overview-note-toolbar">
+              <button type="button" class="overview-note-toolbtn" id="note-undo-btn" title="Undo (Ctrl/Cmd+Z)" disabled>↶</button>
+              <button type="button" class="overview-note-toolbtn" id="note-redo-btn" title="Redo (Ctrl/Cmd+Y)" disabled>↷</button>
+              <span class="muted" style="font-size:11px; margin:0 2px;">|</span>
+              <button type="button" class="overview-note-toolbtn" data-fmt="bold" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="italic" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="underline" title="Underline (Ctrl/Cmd+U)"><u>U</u></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="strike" title="Strike"><s>S</s></button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="list" title="Bullet list">• List</button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="quote" title="Toggle Quote">Quote</button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="link" title="Insert link">Link</button>
+              <button type="button" class="overview-note-toolbtn" data-fmt="media" title="Insert GIF / Image URL">GIF / Img</button>
+            </div>
+            <div class="overview-note-textarea overview-note-editor" id="note-popover-textarea" contenteditable="true" data-placeholder="Write your note here...">${initialHtml}</div>
+            <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
+              <span class="muted" id="note-char-count" style="font-size:11px;">${(initialText || "").length} chars</span>
+              <div class="row" style="gap:8px;">
+                <button type="button" class="btn small" id="note-copy-md-btn" title="Copy formatted text as Markdown">Copy MD</button>
+                <button type="button" class="btn primary small" id="note-save-btn">Save</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const commitAndClose = () => {
+          const ta = backdrop.querySelector("#note-popover-textarea");
+          const plain = (ta?.innerText || "").replace(/\u00a0/g, " ").trim();
+          const html = (ta?.innerHTML || "").trim();
+          if (plain || /<img\b/i.test(html)) {
+            r.notes[r.entryDate][idx] = html;
+          } else {
+            delete r.notes[r.entryDate][idx];
+          }
+          r.noteMeta[r.entryDate][idx] = {
+            date: backdrop.querySelector("#note-meta-date")?.value || r.entryDate,
+            time: backdrop.querySelector("#note-meta-time")?.value || "",
+            location: (backdrop.querySelector("#note-meta-location")?.value || "").trim(),
+            feeling: (backdrop.querySelector("#note-meta-feeling")?.value || "").trim()
+          };
+          saveModule("radar");
+          document.removeEventListener("keydown", onKeyDown);
+          backdrop.remove();
+          renderRadar(root);
+        };
+
+        const onKeyDown = ev => {
+          if (ev.key === "Escape") commitAndClose();
+        };
+
+        backdrop.addEventListener("click", ev => {
+          if (ev.target === backdrop) commitAndClose();
         });
-      });
+
         document.body.appendChild(backdrop);
         document.addEventListener("keydown", onKeyDown);
 
@@ -2846,99 +2672,40 @@ function linkedGoalsHtml(areaName) {
     }
 
     function renderDiary(root) {
-      document.querySelectorAll(".overview-note-backdrop").forEach(el => el.remove());
       const d = state.diary;
-      const todayStr = new Date().toISOString().slice(0, 10);
-      d.entries = d.entries && typeof d.entries === "object" ? d.entries : {};
-      d.meta = d.meta && typeof d.meta === "object" ? d.meta : {};
-      if (!d.activeDate) d.activeDate = todayStr;
-
-      const date = d.activeDate;
-      const rawHtml = d.entries[date] || "";
-      const hasEntry = Boolean(String(rawHtml).replace(/<[^>]*>/g, "").trim() || /<img\b/i.test(rawHtml));
-      const meta = d.meta[date] || {};
-      const savedDates = Object.keys(d.entries)
-        .filter(k => Boolean(String(d.entries[k] || "").replace(/<[^>]*>/g, "").trim() || /<img\b/i.test(d.entries[k] || "")))
-        .sort()
-        .reverse();
-
-      const openDiaryEditor = () => {
-        openRichNotePopover({
-          title: `Diary — ${date}`,
-          subtitle: `${hasEntry ? "Editing existing entry" : "New entry"} · Scrollable up to 10k+ chars`,
-          initialText: rawHtml,
-          initialMeta: meta,
-          defaultDate: date,
-          onSave: ({ hasContent, html, meta: nextMeta }) => {
-            const targetDate = nextMeta.date || date;
-            d.activeDate = targetDate;
-            if (hasContent) {
-              d.entries[targetDate] = html;
-            } else {
-              delete d.entries[targetDate];
-            }
-            d.meta[targetDate] = nextMeta;
-            d.text = d.entries[targetDate] || "";
-            saveModule("diary");
-          },
-          onAfterClose: () => renderDiary(root)
-        });
-      };
-
       root.innerHTML = `
         <div class="card">
-          <div class="row" style="justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-            <div>
-              <h2 style="margin:0 0 4px;">Diary</h2>
-              <p class="muted" style="margin:0;">Pick any past date to view or click Edit to open the same rich note popup.</p>
-            </div>
-            <div class="row" style="gap:8px; flex-wrap:wrap;">
-              <label class="muted" style="display:inline-flex; align-items:center; gap:5px; font-size:12px;">
-                Date
-                <input type="date" id="diary-date-picker" value="${date}" style="width:auto; padding:6px 8px; font-size:12px;" />
-              </label>
-              ${savedDates.length ? `
-                <select id="diary-history-select" style="width:auto; min-width:155px; padding:6px 10px; font-size:12px;">
-                  <option value="">Past entries (${savedDates.length})...</option>
-                  ${savedDates.map(dt => `<option value="${dt}" ${dt === date ? "selected" : ""}>${dt}</option>`).join("")}
-                </select>
-              ` : ""}
-              <button type="button" class="btn primary small" id="diary-edit-btn">${hasEntry ? "Edit" : "Write"}</button>
-            </div>
+          <h2>Diary</h2>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <input id="d-title" placeholder="Title..." />
+            <input id="d-place" placeholder="Location..." />
+            <input id="d-photo" type="file" accept="image/*" />
           </div>
-
-          <div style="margin-top:14px; padding-top:14px; border-top:1px solid rgba(124,99,130,0.14);">
-            <div class="row" style="gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-              <span class="pill">Date: ${meta.date || date}</span>
-              ${meta.time ? `<span class="pill">Time: ${meta.time}</span>` : ""}
-              ${meta.location ? `<span class="pill">Location: ${meta.location}</span>` : ""}
-              ${meta.feeling ? `<span class="pill">Feeling: ${meta.feeling}</span>` : ""}
-            </div>
-
-            ${hasEntry ? `
-              <div class="overview-note-textarea overview-note-editor" style="min-height:240px; max-height:60vh; cursor:pointer;" id="diary-view-box" title="Click to Edit">${noteToEditorHtml(rawHtml)}</div>
-            ` : `
-              <div class="muted" style="padding:28px 16px; text-align:center; border-radius:14px; border:1px dashed rgba(124,99,130,0.25);">
-                No diary entry for <b>${date}</b> yet. Click <b>Write</b> to open the popup editor.
-              </div>
-            `}
-          </div>
+          <textarea id="d-body" placeholder="Write your entry..."></textarea>
+          <div style="margin-top:10px;"><button class="btn primary" id="add-diary">+ Save Entry</button></div>
         </div>
+        ${d.entries.map(e => `
+          <div class="card">
+            <div class="row" style="justify-content:space-between;"><b>${e.title || "Untitled"}</b><span class="muted">${e.date} · ${e.place || ""}</span></div>
+            <p style="margin:8px 0 0; white-space:pre-line;">${e.body}</p>
+            ${e.photo ? `<img class="thumb" src="${e.photo}" alt="${e.title}" />` : ""}
+            <div style="margin-top:8px;"><button class="btn small danger" data-ddel="${e.id}">Delete</button></div>
+          </div>
+        `).join("")}
       `;
-
-      const pickDate = nextDate => {
-        if (!nextDate) return;
-        d.activeDate = nextDate;
-        saveModule("diary");
-        renderDiary(root);
+      document.getElementById("add-diary").onclick = async () => {
+        const body = document.getElementById("d-body").value.trim();
+        const title = document.getElementById("d-title").value.trim();
+        if (!body && !title) return;
+        const file = document.getElementById("d-photo").files?.[0];
+        const photo = file ? await fileToCompressedJpg(file) : "";
+        d.entries.unshift({ id: Date.now(), title, place: document.getElementById("d-place").value.trim(), body, photo, date: new Date().toLocaleString("en-US") });
+        await saveModule("diary"); renderDiary(root);
       };
-
-      document.getElementById("diary-date-picker").onchange = e => pickDate(e.target.value);
-      const histSel = document.getElementById("diary-history-select");
-      if (histSel) histSel.onchange = e => pickDate(e.target.value);
-      document.getElementById("diary-edit-btn").onclick = openDiaryEditor;
-      const viewBox = document.getElementById("diary-view-box");
-      if (viewBox) viewBox.onclick = openDiaryEditor;
+      root.querySelectorAll("[data-ddel]").forEach(btn => btn.onclick = async () => {
+        d.entries = d.entries.filter(x => x.id !== Number(btn.dataset.ddel));
+        await saveModule("diary"); renderDiary(root);
+      });
     }
 
     function renderBackup(root) {
