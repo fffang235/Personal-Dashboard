@@ -481,6 +481,39 @@
       padding-left: 18px;
       min-width: 0;
     }
+    .dp-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(48, 32, 54, 0.24);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .dp-modal-card {
+      width: min(760px, 100%);
+      max-height: 84vh;
+      overflow-y: auto;
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255, 249, 253, 0.98);
+      border: 1px solid rgba(139, 98, 148, 0.28);
+      box-shadow: 0 18px 46px rgba(48, 32, 54, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dp-task-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) 112px 112px minmax(0, 1fr) minmax(0, 1.1fr) 34px;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 780px) {
+      .dp-task-row { grid-template-columns: 1fr 1fr; }
+    }
     @media (max-width: 900px) {
       .dp-kpi-grid, .dp-split-2 { grid-template-columns: 1fr; }
       .dp-kpi-cell, .dp-left-stack {
@@ -1916,10 +1949,9 @@ function linkedGoalsHtml(areaName) {
 
           <div class="dp-split-2">
             <div class="dp-left-stack">
-              <h3 style="margin-bottom:8px;">TODAY'S CHECKLIST</h3>
-              <div class="row" style="margin-bottom:8px;">
-                <input id="dp-task-title" placeholder="Task title..." />
-                <button class="btn primary small" id="dp-task-add">Add</button>
+             <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0;">TODAY'S CHECKLIST</h3>
+                <button type="button" class="btn primary small" id="dp-open-tasks-modal" title="Add tasks">+</button>
               </div>
               ${t.tasks.map(task => `
                 <div class="list-item" style="padding:8px 10px;">
@@ -1929,7 +1961,7 @@ function linkedGoalsHtml(areaName) {
                   </label>
                   <button class="btn small danger" data-dtdel="${task.id}">✕</button>
                 </div>
-              `).join("") || `<p class="muted">No tasks yet.</p>`}
+              `).join("") || `<p class="muted">No tasks yet. Click + to add.</p>`}
 
               <hr class="dp-divider" />
 
@@ -1958,13 +1990,30 @@ function linkedGoalsHtml(areaName) {
               <textarea id="dp-quote" style="min-height:68px;" placeholder="Daily quote...">${t.quote}</textarea>
             </div>
 
-            <div class="dp-right-sched">
+           <div class="dp-right-sched">
               <h3 style="margin-bottom:8px;">SCHEDULE & TIMELINE (06:00–23:00)</h3>
               <div class="timeline-wrap">
                 <div class="timeline-grid">
                   ${hours.map(h => {
-                    const items = t.tasks.filter(x => Number(x.hour) === h);
-                    return `<div class="slot"><div class="slot-hour">${String(h).padStart(2, "0")}:00</div>${items.map(it => `<div style="margin-bottom:4px;">• ${it.title}</div>`).join("")}</div>`;
+                    const items = t.tasks.filter(x => {
+                      if (x.from && /^\d{2}:\d{2}/.test(x.from)) {
+                        return Number(x.from.slice(0, 2)) === h;
+                      }
+                      return Number(x.hour) === h;
+                    });
+                    return `
+                      <div class="slot">
+                        <div class="slot-hour">${String(h).padStart(2, "0")}:00</div>
+                        ${items.map(it => `
+                          <div style="margin-bottom:6px; padding-bottom:4px; border-bottom:1px dashed rgba(124,99,130,0.18); text-decoration:${it.done ? "line-through" : "none"}; opacity:${it.done ? 0.65 : 1};">
+                            <div><b>• ${it.title}</b></div>
+                            ${(it.from || it.to) ? `<div class="muted">${it.from || "--:--"}–${it.to || "--:--"}</div>` : ""}
+                            ${it.location ? `<div class="muted">${it.location}</div>` : ""}
+                            ${it.others ? `<div class="muted">${it.others}</div>` : ""}
+                          </div>
+                        `).join("")}
+                      </div>
+                    `;
                   }).join("")}
                 </div>
               </div>
@@ -1976,11 +2025,83 @@ function linkedGoalsHtml(areaName) {
       document.getElementById("dp-date").onchange = e => { t.date = e.target.value; saveModule("todo"); };
       document.getElementById("dp-prod").onchange = e => { t.productivity = Number(e.target.value); saveModule("todo"); renderTodo(root); };
       document.getElementById("dp-mood").onchange = e => { t.mood = Number(e.target.value); saveModule("todo"); renderTodo(root); };
-      document.getElementById("dp-task-add").onclick = () => {
-        const title = document.getElementById("dp-task-title").value.trim();
-        if (!title) return;
-        t.tasks.push({ id: Date.now(), title, hour: new Date().getHours(), done: false });
-        saveModule("todo"); renderTodo(root);
+      document.getElementById("dp-open-tasks-modal").onclick = () => {
+        document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
+        const backdrop = document.createElement("div");
+        backdrop.className = "dp-modal-backdrop";
+        backdrop.innerHTML = `
+          <div class="dp-modal-card" role="dialog" aria-modal="true">
+            <div class="row" style="justify-content:space-between; align-items:center;">
+              <strong>Add Tasks to Checklist & Timeline</strong>
+              <button type="button" class="btn small" id="dp-modal-close">✕</button>
+            </div>
+            <div id="dp-modal-rows" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div class="row" style="justify-content:space-between; margin-top:4px;">
+              <button type="button" class="btn small" id="dp-modal-add-row">+ Add Row</button>
+              <button type="button" class="btn primary small" id="dp-modal-save">Save All</button>
+            </div>
+          </div>
+        `;
+
+        const rowsWrap = backdrop.querySelector("#dp-modal-rows");
+        const addRow = () => {
+          const row = document.createElement("div");
+          row.className = "dp-task-row";
+          row.innerHTML = `
+            <input type="text" class="dp-r-title" placeholder="Title..." />
+            <input type="time" class="dp-r-from" title="From" />
+            <input type="time" class="dp-r-to" title="To" />
+            <input type="text" class="dp-r-loc" placeholder="Location..." />
+            <input type="text" class="dp-r-others" placeholder="Others (note / URL)..." />
+            <button type="button" class="btn small danger dp-r-rm" title="Remove row">✕</button>
+          `;
+          row.querySelector(".dp-r-rm").onclick = () => {
+            if (rowsWrap.children.length > 1) row.remove();
+          };
+          rowsWrap.appendChild(row);
+        };
+        addRow();
+
+        const closeModal = () => {
+          document.removeEventListener("keydown", onEsc);
+          backdrop.remove();
+        };
+        const onEsc = ev => { if (ev.key === "Escape") closeModal(); };
+        backdrop.addEventListener("click", ev => { if (ev.target === backdrop) closeModal(); });
+        document.body.appendChild(backdrop);
+        document.addEventListener("keydown", onEsc);
+
+        backdrop.querySelector("#dp-modal-add-row").onclick = addRow;
+        backdrop.querySelector("#dp-modal-close").onclick = closeModal;
+        backdrop.querySelector("#dp-modal-save").onclick = () => {
+          const rows = Array.from(rowsWrap.querySelectorAll(".dp-task-row"));
+          let added = 0;
+          rows.forEach((rw, i) => {
+            const title = (rw.querySelector(".dp-r-title")?.value || "").trim();
+            const from = rw.querySelector(".dp-r-from")?.value || "";
+            const to = rw.querySelector(".dp-r-to")?.value || "";
+            const location = (rw.querySelector(".dp-r-loc")?.value || "").trim();
+            const others = (rw.querySelector(".dp-r-others")?.value || "").trim();
+            if (!title && !from && !to && !location && !others) return;
+            const hour = from && /^\d{2}:\d{2}/.test(from) ? Number(from.slice(0, 2)) : new Date().getHours();
+            t.tasks.push({
+              id: Date.now() + i,
+              title: title || "Untitled",
+              from,
+              to,
+              location,
+              others,
+              hour,
+              done: false
+            });
+            added += 1;
+          });
+          closeModal();
+          if (added) {
+            saveModule("todo");
+            renderTodo(root);
+          }
+        };
       };
       root.querySelectorAll("[data-dtid]").forEach(cb => cb.onchange = () => {
         const item = t.tasks.find(x => x.id === Number(cb.dataset.dtid));
