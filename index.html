@@ -274,10 +274,21 @@
       margin-bottom: 8px;
     }
 
-    .timeline-wrap { overflow-x: auto; padding-bottom: 8px; }
-    .timeline-grid { display: grid; grid-template-columns: repeat(18, minmax(78px, 1fr)); gap: 6px; min-width: 1120px; }
-    .slot { background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(124, 99, 130, 0.18); border-radius: 12px; padding: 8px; min-height: 76px; font-size: 11px; }
-    .slot-hour { font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .timeline-wrap { max-height: 620px; overflow-y: auto; padding-right: 4px; }
+    .timeline-grid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .slot {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      background: rgba(255, 255, 255, 0.66);
+      border: 1px solid rgba(124, 99, 130, 0.18);
+      border-radius: 12px;
+      padding: 8px 12px;
+      min-height: 46px;
+      font-size: 12px;
+    }
+    .slot-hour { font-weight: 700; color: var(--text-muted); white-space: nowrap; }
 
     .thumb { width: 100%; max-height: 190px; object-fit: cover; border-radius: 12px; margin-top: 8px; }
     .radar-box { display: flex; justify-content: center; align-items: center; }
@@ -1911,7 +1922,7 @@ function linkedGoalsHtml(areaName) {
       const doneCount = t.tasks.filter(x => x.done).length;
       const totalCount = t.tasks.length;
       const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
-      const hours = Array.from({ length: 18 }, (_, i) => i + 6);
+      const hours = Array.from({ length: 24 }, (_, i) => i);
       const mm = String(Math.floor(dpSecLeft / 60)).padStart(2, "0");
       const ss = String(dpSecLeft % 60).padStart(2, "0");
 
@@ -1991,7 +2002,7 @@ function linkedGoalsHtml(areaName) {
             </div>
 
            <div class="dp-right-sched">
-              <h3 style="margin-bottom:8px;">SCHEDULE & TIMELINE (06:00–23:00)</h3>
+              <h3 style="margin-bottom:8px;">SCHEDULE & TIMELINE (00:00–23:00)</h3>
               <div class="timeline-wrap">
                 <div class="timeline-grid">
                   ${hours.map(h => {
