@@ -2117,7 +2117,10 @@ function linkedGoalsHtml(areaName) {
               <div class="timeline-wrap">
                 <div class="timeline-grid">
                   ${hours.map(h => {
+                    const activeDate = t.date || todayStr;
                     const items = t.tasks.filter(x => {
+                      const taskDate = x.date || todayStr;
+                      if (taskDate !== activeDate) return false;
                       if (x.from && /^\d{2}:\d{2}/.test(x.from)) {
                         return Number(x.from.slice(0, 2)) === h;
                       }
@@ -2145,12 +2148,13 @@ function linkedGoalsHtml(areaName) {
       `;
 
      const dpDateEl = document.getElementById("dp-date");
-      dpDateEl.value = todayStr;
+      dpDateEl.value = t.date || todayStr;
       dpDateEl.onchange = e => {
         const picked = e.target.value || getLocalDateStr();
         t.date = picked;
         dpLastSystemDate = picked;
         saveModule("todo");
+        renderTodo(root);
       };
  
       document.getElementById("dp-open-tasks-modal").onclick = () => {
@@ -2189,7 +2193,10 @@ function linkedGoalsHtml(areaName) {
                 <input type="time" class="dp-r-to" title="To" />
               </label>
             </div>
-            <input type="text" class="dp-r-loc" placeholder="Location..." />
+            <div class="dp-time-row">
+              <input type="text" class="dp-r-loc" placeholder="Location..." />
+              <input type="date" class="dp-r-date" value="${todayStr}" title="Date" />
+            </div>
             <input type="text" class="dp-r-others" placeholder="Others (note / URL)..." />
           `;
           row.querySelector(".dp-r-rm").onclick = () => {
@@ -2218,12 +2225,14 @@ function linkedGoalsHtml(areaName) {
             const from = rw.querySelector(".dp-r-from")?.value || "";
             const to = rw.querySelector(".dp-r-to")?.value || "";
             const location = (rw.querySelector(".dp-r-loc")?.value || "").trim();
+            const date = rw.querySelector(".dp-r-date")?.value || todayStr;
             const others = (rw.querySelector(".dp-r-others")?.value || "").trim();
             if (!title && !from && !to && !location && !others) return;
             const hour = from && /^\d{2}:\d{2}/.test(from) ? Number(from.slice(0, 2)) : new Date().getHours();
             t.tasks.push({
               id: Date.now() + i,
               title: title || "Untitled",
+              date,
               from,
               to,
               location,
@@ -2268,7 +2277,14 @@ function linkedGoalsHtml(areaName) {
                 <input type="time" id="dp-e-to" value="${task.to || ""}" />
               </label>
             </div>
-            <input type="text" id="dp-e-loc" value="${String(task.location || "").replace(/"/g, "&quot;")}" placeholder="Location..." />
+           <div class="dp-time-row">
+              <label class="muted" style="font-size:11px;">Location
+                <input type="text" id="dp-e-loc" value="${String(task.location || "").replace(/"/g, "&quot;")}" placeholder="Location..." />
+              </label>
+              <label class="muted" style="font-size:11px;">Date
+                <input type="date" id="dp-e-date" value="${task.date || todayStr}" />
+              </label>
+            </div>
             <input type="text" id="dp-e-others" value="${String(task.others || "").replace(/"/g, "&quot;")}" placeholder="Others (note / URL)..." />
             <div class="muted" style="font-size:11px;">Click outside or press Esc to auto-save.</div>
           </div>
@@ -2279,9 +2295,11 @@ function linkedGoalsHtml(areaName) {
           const from = backdrop.querySelector("#dp-e-from")?.value || "";
           const to = backdrop.querySelector("#dp-e-to")?.value || "";
           const location = (backdrop.querySelector("#dp-e-loc")?.value || "").trim();
+          const date = backdrop.querySelector("#dp-e-date")?.value || todayStr;
           const others = (backdrop.querySelector("#dp-e-others")?.value || "").trim();
 
           task.title = title || task.title || "Untitled";
+          task.date = date;
           task.from = from;
           task.to = to;
           task.location = location;
