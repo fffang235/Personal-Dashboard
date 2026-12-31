@@ -2168,24 +2168,28 @@ function linkedGoalsHtml(areaName) {
                         "rgba(214, 243, 224, 0.88)", // mint
                         "rgba(254, 234, 205, 0.88)"  // peach
                       ];
-                      const toMins = str => {
-                        const [hh, mm] = String(str).split(":").map(Number);
-                        return (Number.isFinite(hh) ? hh : 0) * 60 + (Number.isFinite(mm) ? mm : 0);
+                      const parseHm = str => {
+                        const m = String(str || "").trim().match(/^(\d{1,2}):(\d{2})/);
+                        if (!m) return null;
+                        const hh = Number(m[1]);
+                        const mm = Number(m[2]);
+                        if (hh < 0 || hh > 24 || mm < 0 || mm > 59) return null;
+                        return hh * 60 + mm;
                       };
                       const events = t.tasks.filter(x => {
                         const taskDate = x.date || todayStr;
                         if (taskDate !== activeDate) return false;
-                        return Boolean(x.from && x.to && /^\d{2}:\d{2}/.test(x.from) && /^\d{2}:\d{2}/.test(x.to));
+                        return parseHm(x.from) !== null && parseHm(x.to) !== null;
                       });
                       return events.map((it, idx) => {
-                        const startMin = toMins(it.from);
-                        let endMin = toMins(it.to);
+                        const startMin = Math.max(0, Math.min(1440, parseHm(it.from)));
+                        let endMin = Math.max(0, Math.min(1440, parseHm(it.to)));
                         if (endMin <= startMin) endMin = Math.min(1440, startMin + 30);
                         const top = (startMin / 60) * PX_PER_HOUR;
-                        const height = Math.max(24, ((endMin - startMin) / 60) * PX_PER_HOUR - 2);
+                        const height = Math.max(22, ((endMin - startMin) / 60) * PX_PER_HOUR - 2);
                         const bg = pastelColors[idx % pastelColors.length];
                         return `
-                          <div class="cal-event ${it.done ? "is-done" : ""}" style="top:${top}px; height:${height}px; background:${bg};" title="${it.from}–${it.to} · ${it.title}">
+                          <div class="cal-event ${it.done ? "is-done" : ""}" data-caledit="${it.id}" style="top:${top}px; height:${height}px; background:${bg};" title="${it.from}–${it.to} · ${it.title}">
                             <div><b>${it.title}</b></div>
                             <div class="muted" style="font-size:10.5px;">${it.from}–${it.to}${it.location ? ` · ${it.location}` : ""}</div>
                             ${it.others ? `<div class="muted" style="font-size:10.5px;">${it.others}</div>` : ""}
@@ -2307,6 +2311,18 @@ function linkedGoalsHtml(areaName) {
         const item = t.tasks.find(x => x.id === Number(cb.dataset.dtid));
         if (item) { item.done = cb.checked; saveModule("todo"); renderTodo(root); }
       });
+      const openEditModal = taskId => {
+        const task = t.tasks.find(x => x.id === taskId);
+        if (!task) return;
+        const trigger = root.querySelector(`[data-dtedit="${taskId}"]`);
+        if (trigger) trigger.click();
+      };
+      root.querySelectorAll("[data-caledit]").forEach(el => {
+        el.onclick = e => {
+          e.preventDefault();
+          openEditModal(Number(el.dataset.caledit));
+        };
+      });
       root.querySelectorAll("[data-dtedit]").forEach(span => span.onclick = e => {
         e.preventDefault();
         const taskId = Number(span.dataset.dtedit);
@@ -2352,10 +2368,10 @@ function linkedGoalsHtml(areaName) {
           const date = backdrop.querySelector("#dp-e-date")?.value || todayStr;
           const others = (backdrop.querySelector("#dp-e-others")?.value || "").trim();
 
-          task.title = title || task.title || "Untitled";
+        task.title = title || task.title || "Untitled";
           task.date = date;
-          task.from = from;
-          task.to = to;
+          task.from = String(from || "").trim();
+          task.to = String(to || "").trim();
           task.location = location;
           task.others = others;
           task.hour = (from && /^\d{2}:\d{2}/.test(from)) ? Number(from.slice(0, 2)) : null;
