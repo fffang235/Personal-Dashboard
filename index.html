@@ -317,17 +317,45 @@
       font-size: 11.5px;
       line-height: 1.3;
       color: var(--text-main);
-      border: 1px solid rgba(110, 79, 118, 0.22);
+      border: 1px solid rgba(110, 79, 118, 0.24);
       border-left-width: 4px;
       box-shadow: 0 3px 10px rgba(67, 43, 74, 0.09);
-      backdrop-filter: blur(4px);
-      overflow: hidden;
+      overflow: visible;
       cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      pointer-events: auto;
+      transition: box-shadow 0.12s ease;
+    }
+    .cal-event-body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+    .cal-event-title {
+      display: inline-block;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cal-event-title:hover {
+      text-decoration: underline;
     }
     .cal-event:hover {
-      z-index: 50 !important;
-      box-shadow: 0 8px 18px rgba(67, 43, 74, 0.18);
+      z-index: 80 !important;
+      box-shadow: 0 8px 20px rgba(67, 43, 74, 0.2);
+    }
+    .cal-detail-tooltip {
+      position: fixed;
+      z-index: 1200;
+      max-width: 280px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 250, 253, 0.98);
+      border: 1px solid rgba(110, 79, 118, 0.28);
+      box-shadow: 0 12px 28px rgba(48, 32, 54, 0.22);
+      color: var(--text-main);
+      font-size: 12px;
+      line-height: 1.45;
+      pointer-events: none;
     }
     .cal-event.is-nested {
       border-style: solid;
@@ -2253,11 +2281,14 @@ function linkedGoalsHtml(areaName) {
                         const top = (startMin / 60) * PX_PER_HOUR;
                         const height = Math.max(22, ((endMin - startMin) / 60) * PX_PER_HOUR - 2);
                         const pal = pastelPalette[rawIdx % pastelPalette.length];
+                       const escAttr = s => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
                         return `
-                          <div class="cal-event ${it.done ? "is-done" : ""} ${lane > 0 ? "is-nested" : ""}" data-caledit="${it.id}" style="top:${top}px; height:${height}px; left:${leftPx}px; right:6px; z-index:${zIndex}; background:rgba(${pal.bg}, ${alpha}); border-left-color:${pal.border};" title="${it.from}–${it.to} · ${it.title}">
-                            <div><b>${it.title}</b></div>
-                            <div class="muted" style="font-size:10.5px;">${it.from}–${it.to}${it.location ? ` · ${it.location}` : ""}</div>
-                            ${it.others ? `<div class="muted" style="font-size:10.5px;">${it.others}</div>` : ""}
+                          <div class="cal-event ${it.done ? "is-done" : ""} ${lane > 0 ? "is-nested" : ""}" data-caledit="${it.id}" style="top:${top}px; height:${height}px; left:${leftPx}px; right:6px; z-index:${zIndex}; background:rgba(${pal.bg}, ${alpha}); border-left-color:${pal.border};">
+                            <div class="cal-event-body">
+                              <div class="cal-event-title" data-caldetail="${it.id}" data-title="${escAttr(it.title)}" data-date="${escAttr(it.date || activeDate)}" data-time="${escAttr(`${it.from} – ${it.to}`)}" data-loc="${escAttr(it.location)}" data-others="${escAttr(it.others)}">${it.title}</div>
+                              <div class="muted" style="font-size:10.5px;">${it.from}–${it.to}${it.location ? ` · ${it.location}` : ""}</div>
+                              ${it.others ? `<div class="muted" style="font-size:10.5px;">${it.others}</div>` : ""}
+                            </div>
                           </div>
                         `;
                       }).join("");
@@ -2382,9 +2413,51 @@ function linkedGoalsHtml(areaName) {
         const trigger = root.querySelector(`[data-dtedit="${taskId}"]`);
         if (trigger) trigger.click();
       };
+      document.querySelectorAll(".cal-detail-tooltip").forEach(el => el.remove());
+      const hideDetail = () => document.querySelectorAll(".cal-detail-tooltip").forEach(el => el.remove());
+      const showDetail = (target, clientX, clientY) => {
+        hideDetail();
+        const tip = document.createElement("div");
+        tip.className = "cal-detail-tooltip";
+        const title = target.dataset.title || "Untitled";
+        const date = target.dataset.date || "";
+        const time = target.dataset.time || "";
+        const loc = target.dataset.loc || "";
+        const others = target.dataset.others || "";
+        tip.innerHTML = `
+          <div style="font-weight:700; margin-bottom:4px;">${title}</div>
+          ${time ? `<div><b>Time:</b> ${time}</div>` : ""}
+          ${date ? `<div><b>Date:</b> ${date}</div>` : ""}
+          ${loc ? `<div><b>Location:</b> ${loc}</div>` : ""}
+          ${others ? `<div><b>Others:</b> ${others}</div>` : ""}
+        `;
+        document.body.appendChild(tip);
+        const pad = 12;
+        const rect = tip.getBoundingClientRect();
+        const left = Math.min(window.innerWidth - rect.width - pad, Math.max(pad, (clientX || 120) + 12));
+        const top = Math.min(window.innerHeight - rect.height - pad, Math.max(pad, (clientY || 120) + 12));
+        tip.style.left = `${left}px`;
+        tip.style.top = `${top}px`;
+      };
+
+      root.querySelectorAll("[data-caldetail]").forEach(titleEl => {
+        titleEl.onmouseenter = ev => showDetail(titleEl, ev.clientX, ev.clientY);
+        titleEl.onmousemove = ev => {
+          const tip = document.querySelector(".cal-detail-tooltip");
+          if (!tip) return;
+          const pad = 12;
+          const rect = tip.getBoundingClientRect();
+          tip.style.left = `${Math.min(window.innerWidth - rect.width - pad, Math.max(pad, ev.clientX + 12))}px`;
+          tip.style.top = `${Math.min(window.innerHeight - rect.height - pad, Math.max(pad, ev.clientY + 12))}px`;
+        };
+        titleEl.onmouseleave = hideDetail;
+      });
+
       root.querySelectorAll("[data-caledit]").forEach(el => {
         el.onclick = e => {
           e.preventDefault();
+          e.stopPropagation();
+          hideDetail();
           openEditModal(Number(el.dataset.caledit));
         };
       });
