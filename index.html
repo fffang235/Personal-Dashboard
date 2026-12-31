@@ -570,6 +570,28 @@
       min-width: 0;
       overflow: hidden;
     }
+    .dp-time-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .dp-time-clear {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(143, 45, 75, 0.28);
+      background: rgba(255, 250, 253, 0.9);
+      color: #8f2d4b;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
     .dp-modal-card input[type="time"],
     .dp-modal-card input[type="date"] {
       display: block;
@@ -2339,12 +2361,14 @@ function linkedGoalsHtml(areaName) {
               <button type="button" class="btn small" id="dp-edit-close">✕</button>
             </div>
             <input type="text" id="dp-e-title" value="${String(task.title || "").replace(/"/g, "&quot;")}" placeholder="Title..." />
-           <div class="dp-time-row">
-              <label class="muted" style="font-size:11px;">From
-                <input type="time" id="dp-e-from" value="${task.from || ""}" />
+          <div class="dp-time-row">
+              <label class="muted" style="font-size:11px;">
+                <span class="dp-time-head"><span>From</span><button type="button" class="dp-time-clear" data-clear-time="dp-e-from" title="Clear From time">✕</button></span>
+                <input type="time" id="dp-e-from" step="300" value="${task.from || ""}" />
               </label>
-              <label class="muted" style="font-size:11px;">To
-                <input type="time" id="dp-e-to" value="${task.to || ""}" />
+              <label class="muted" style="font-size:11px;">
+                <span class="dp-time-head"><span>To</span><button type="button" class="dp-time-clear" data-clear-time="dp-e-to" title="Clear To time">✕</button></span>
+                <input type="time" id="dp-e-to" step="300" value="${task.to || ""}" />
               </label>
             </div>
            <div class="dp-time-row">
@@ -2392,6 +2416,19 @@ function linkedGoalsHtml(areaName) {
         backdrop.addEventListener("click", ev => { if (ev.target === backdrop) saveAndClose(); });
         document.body.appendChild(backdrop);
         document.addEventListener("keydown", onEsc);
+
+        backdrop.querySelectorAll("[data-clear-time]").forEach(btn => {
+          btn.onclick = ev => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const targetId = btn.dataset.clearTime;
+            const inp = backdrop.querySelector(`#${targetId}`);
+            if (!inp) return;
+            inp.value = "";
+            if (targetId === "dp-e-from") task.from = "";
+            if (targetId === "dp-e-to") task.to = "";
+          };
+        });
 
         const titleInp = backdrop.querySelector("#dp-e-title");
         titleInp.focus();
