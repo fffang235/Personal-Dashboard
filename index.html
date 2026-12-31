@@ -317,10 +317,21 @@
       font-size: 11.5px;
       line-height: 1.3;
       color: var(--text-main);
-      border: 1px solid rgba(110, 79, 118, 0.16);
-      box-shadow: 0 3px 8px rgba(67, 43, 74, 0.08);
+      border: 1px solid rgba(110, 79, 118, 0.22);
+      border-left-width: 4px;
+      box-shadow: 0 3px 10px rgba(67, 43, 74, 0.09);
+      backdrop-filter: blur(4px);
       overflow: hidden;
       cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .cal-event:hover {
+      z-index: 50 !important;
+      box-shadow: 0 8px 18px rgba(67, 43, 74, 0.18);
+    }
+    .cal-event.is-nested {
+      border-style: solid;
+      box-shadow: 0 4px 12px rgba(67, 43, 74, 0.16);
     }
     .cal-event.is-done {
       opacity: 0.55;
@@ -2200,12 +2211,12 @@ function linkedGoalsHtml(areaName) {
                     ${(() => {
                       const PX_PER_HOUR = 56;
                       const activeDate = t.date || todayStr;
-                      const pastelColors = [
-                        "rgba(232, 206, 245, 0.88)", // lavender
-                        "rgba(252, 214, 228, 0.88)", // blush pink
-                        "rgba(210, 236, 248, 0.88)", // baby blue
-                        "rgba(214, 243, 224, 0.88)", // mint
-                        "rgba(254, 234, 205, 0.88)"  // peach
+                     const pastelPalette = [
+                        { bg: "232, 206, 245", border: "#9E6AC4" }, // lavender
+                        { bg: "252, 214, 228", border: "#D46A96" }, // blush pink
+                        { bg: "210, 236, 248", border: "#5B9EC4" }, // baby blue
+                        { bg: "214, 243, 224", border: "#5CA37A" }, // mint
+                        { bg: "254, 234, 205", border: "#D1934B" }  // peach
                       ];
                       const parseHm = str => {
                         const m = String(str || "").trim().match(/^(\d{1,2}):(\d{2})/);
@@ -2215,20 +2226,35 @@ function linkedGoalsHtml(areaName) {
                         if (hh < 0 || hh > 24 || mm < 0 || mm > 59) return null;
                         return hh * 60 + mm;
                       };
-                      const events = t.tasks.filter(x => {
-                        const taskDate = x.date || todayStr;
-                        if (taskDate !== activeDate) return false;
-                        return parseHm(x.from) !== null && parseHm(x.to) !== null;
-                      });
-                      return events.map((it, idx) => {
-                        const startMin = Math.max(0, Math.min(1440, parseHm(it.from)));
-                        let endMin = Math.max(0, Math.min(1440, parseHm(it.to)));
-                        if (endMin <= startMin) endMin = Math.min(1440, startMin + 30);
+                      const events = t.tasks
+                        .filter(x => {
+                          const taskDate = x.date || todayStr;
+                          if (taskDate !== activeDate) return false;
+                          return parseHm(x.from) !== null && parseHm(x.to) !== null;
+                        })
+                        .map((it, rawIdx) => {
+                          const startMin = Math.max(0, Math.min(1440, parseHm(it.from)));
+                          let endMin = Math.max(0, Math.min(1440, parseHm(it.to)));
+                          if (endMin <= startMin) endMin = Math.min(1440, startMin + 30);
+                          return { it, rawIdx, startMin, endMin, dur: endMin - startMin };
+                        })
+                        .sort((a, b) => (a.startMin - b.startMin) || (b.dur - a.dur));
+
+                      return events.map(({ it, rawIdx, startMin, endMin }) => {
+                        const overlaps = events.filter(other =>
+                          other.it.id !== it.id &&
+                          Math.max(startMin, other.startMin) < Math.min(endMin, other.endMin)
+                        );
+                        const overlapDepth = overlaps.filter(other => other.dur > (endMin - startMin) || (other.dur === (endMin - startMin) && other.startMin < startMin)).length;
+                        const lane = Math.min(overlapDepth, 3);
+                        const leftPx = 6 + lane * 26;
+                        const alpha = overlapDepth > 0 ? 0.84 : 0.56;
+                        const zIndex = 10 + lane * 5;
                         const top = (startMin / 60) * PX_PER_HOUR;
                         const height = Math.max(22, ((endMin - startMin) / 60) * PX_PER_HOUR - 2);
-                        const bg = pastelColors[idx % pastelColors.length];
+                        const pal = pastelPalette[rawIdx % pastelPalette.length];
                         return `
-                          <div class="cal-event ${it.done ? "is-done" : ""}" data-caledit="${it.id}" style="top:${top}px; height:${height}px; background:${bg};" title="${it.from}–${it.to} · ${it.title}">
+                          <div class="cal-event ${it.done ? "is-done" : ""} ${lane > 0 ? "is-nested" : ""}" data-caledit="${it.id}" style="top:${top}px; height:${height}px; left:${leftPx}px; right:6px; z-index:${zIndex}; background:rgba(${pal.bg}, ${alpha}); border-left-color:${pal.border};" title="${it.from}–${it.to} · ${it.title}">
                             <div><b>${it.title}</b></div>
                             <div class="muted" style="font-size:10.5px;">${it.from}–${it.to}${it.location ? ` · ${it.location}` : ""}</div>
                             ${it.others ? `<div class="muted" style="font-size:10.5px;">${it.others}</div>` : ""}
