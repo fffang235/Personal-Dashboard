@@ -2116,15 +2116,13 @@ function linkedGoalsHtml(areaName) {
               <h3 style="margin-bottom:8px;">SCHEDULE & TIMELINE (00:00–23:00)</h3>
               <div class="timeline-wrap">
                 <div class="timeline-grid">
-                  ${hours.map(h => {
+                 ${hours.map(h => {
                     const activeDate = t.date || todayStr;
                     const items = t.tasks.filter(x => {
                       const taskDate = x.date || todayStr;
                       if (taskDate !== activeDate) return false;
-                      if (x.from && /^\d{2}:\d{2}/.test(x.from)) {
-                        return Number(x.from.slice(0, 2)) === h;
-                      }
-                      return Number(x.hour) === h;
+                      if (!x.from || !x.to || !/^\d{2}:\d{2}/.test(x.from)) return false;
+                      return Number(x.from.slice(0, 2)) === h;
                     });
                     return `
                       <div class="slot">
@@ -2228,7 +2226,7 @@ function linkedGoalsHtml(areaName) {
             const date = rw.querySelector(".dp-r-date")?.value || todayStr;
             const others = (rw.querySelector(".dp-r-others")?.value || "").trim();
             if (!title && !from && !to && !location && !others) return;
-            const hour = from && /^\d{2}:\d{2}/.test(from) ? Number(from.slice(0, 2)) : new Date().getHours();
+            const hour = (from && /^\d{2}:\d{2}/.test(from)) ? Number(from.slice(0, 2)) : null;
             t.tasks.push({
               id: Date.now() + i,
               title: title || "Untitled",
@@ -2304,10 +2302,8 @@ function linkedGoalsHtml(areaName) {
           task.to = to;
           task.location = location;
           task.others = others;
-          if (from && /^\d{2}:\d{2}/.test(from)) {
-            task.hour = Number(from.slice(0, 2));
-          }
-
+          task.hour = (from && /^\d{2}:\d{2}/.test(from)) ? Number(from.slice(0, 2)) : null;
+          
           document.removeEventListener("keydown", onEsc);
           if (document.activeElement && typeof document.activeElement.blur === "function") {
             document.activeElement.blur();
