@@ -558,10 +558,27 @@
     }
     .dp-modal-card .dp-time-row {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr)) 38px;
       gap: 8px;
       width: 100%;
       min-width: 0;
+      align-items: end;
+    }
+    .dp-time-clear-all {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+      border: 1px solid rgba(143, 45, 75, 0.28);
+      background: rgba(255, 250, 253, 0.92);
+      color: #8f2d4b;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
     .dp-modal-card .dp-time-row > label {
       display: flex;
@@ -2361,15 +2378,14 @@ function linkedGoalsHtml(areaName) {
               <button type="button" class="btn small" id="dp-edit-close">✕</button>
             </div>
             <input type="text" id="dp-e-title" value="${String(task.title || "").replace(/"/g, "&quot;")}" placeholder="Title..." />
-          <div class="dp-time-row">
-              <label class="muted" style="font-size:11px;">
-                <span class="dp-time-head"><span>From</span><button type="button" class="dp-time-clear" data-clear-time="dp-e-from" title="Clear From time">✕</button></span>
+         <div class="dp-time-row">
+              <label class="muted" style="font-size:11px;">From
                 <input type="time" id="dp-e-from" step="300" value="${task.from || ""}" />
               </label>
-              <label class="muted" style="font-size:11px;">
-                <span class="dp-time-head"><span>To</span><button type="button" class="dp-time-clear" data-clear-time="dp-e-to" title="Clear To time">✕</button></span>
+              <label class="muted" style="font-size:11px;">To
                 <input type="time" id="dp-e-to" step="300" value="${task.to || ""}" />
               </label>
+              <button type="button" class="dp-time-clear-all" id="dp-clear-both-times" title="Reset From & To">✕</button>
             </div>
            <div class="dp-time-row">
               <label class="muted" style="font-size:11px;">Location
@@ -2417,18 +2433,20 @@ function linkedGoalsHtml(areaName) {
         document.body.appendChild(backdrop);
         document.addEventListener("keydown", onEsc);
 
-        backdrop.querySelectorAll("[data-clear-time]").forEach(btn => {
-          btn.onclick = ev => {
+        const clearBothBtn = backdrop.querySelector("#dp-clear-both-times");
+        if (clearBothBtn) {
+          clearBothBtn.onclick = ev => {
             ev.preventDefault();
             ev.stopPropagation();
-            const targetId = btn.dataset.clearTime;
-            const inp = backdrop.querySelector(`#${targetId}`);
-            if (!inp) return;
-            inp.value = "";
-            if (targetId === "dp-e-from") task.from = "";
-            if (targetId === "dp-e-to") task.to = "";
+            const fromInp = backdrop.querySelector("#dp-e-from");
+            const toInp = backdrop.querySelector("#dp-e-to");
+            if (fromInp) fromInp.value = "";
+            if (toInp) toInp.value = "";
+            task.from = "";
+            task.to = "";
+            task.hour = null;
           };
-        });
+        }
 
         const titleInp = backdrop.querySelector("#dp-e-title");
         titleInp.focus();
