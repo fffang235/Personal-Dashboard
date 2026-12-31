@@ -732,6 +732,80 @@
       justify-content: center;
       flex-shrink: 0;
     }
+    .dp-pomo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .dp-pomo-ring {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      display: grid;
+      place-items: center;
+    }
+    .dp-pomo-ring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .dp-pomo-track {
+      fill: none;
+      stroke: rgba(124, 99, 130, 0.16);
+      stroke-width: 8;
+    }
+    .dp-pomo-arc {
+      fill: none;
+      stroke: url(#dpPomoGrad);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s linear;
+    }
+    .dp-pomo-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+    }
+    .dp-pomo-time {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      color: var(--text-main);
+    }
+    .dp-pomo-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .dp-pomo-icon-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(124, 99, 130, 0.24);
+      background: rgba(255, 250, 253, 0.92);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .dp-pomo-icon-btn.primary {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(184, 108, 201, 0.28);
+    }
    .dp-qotd-card {
       position: relative;
       width: 100%;
@@ -2265,15 +2339,49 @@ function linkedGoalsHtml(areaName) {
               <hr class="dp-divider" />
 
               <h3 style="margin-bottom:8px;">POMODORO</h3>
-              <div class="row" style="justify-content:space-between; align-items:center;">
-                <strong style="font-size:22px;" id="dp-pomo-clock">${mm}:${ss}</strong>
-                <div class="row" style="gap:6px;">
-                  <button class="btn primary small" id="dp-pomo-toggle">${dpTimerId ? "Pause" : "Start"}</button>
-                  <button class="btn small" id="dp-pomo-reset">Reset</button>
-                </div>
-              </div>
-              <div class="muted" style="font-size:12px; margin-top:4px;">Completed: <b>${t.pomoDone}</b></div>
-
+              ${(() => {
+                const totalSec = 25 * 60;
+                const r = 76;
+                const circ = 2 * Math.PI * r;
+                const ratio = Math.max(0, Math.min(1, dpSecLeft / totalSec));
+                const dashOffset = circ * (1 - ratio);
+                return `
+                  <div class="dp-pomo-wrap">
+                    <div class="dp-pomo-ring">
+                      <svg viewBox="0 0 180 180" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="dpPomoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#C99AD8" />
+                            <stop offset="100%" stop-color="#E3A7C4" />
+                          </linearGradient>
+                        </defs>
+                        <circle class="dp-pomo-track" cx="90" cy="90" r="${r}" />
+                        <circle class="dp-pomo-arc" id="dp-pomo-arc" cx="90" cy="90" r="${r}"
+                          stroke-dasharray="${circ.toFixed(2)}"
+                          stroke-dashoffset="${dashOffset.toFixed(2)}" />
+                      </svg>
+                      <div class="dp-pomo-center">
+                        <div class="dp-pomo-time" id="dp-pomo-clock">${mm}:${ss}</div>
+                        <div class="dp-pomo-controls">
+                          <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-reset" title="Reset" aria-label="Reset">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                          </button>
+                          <button type="button" class="dp-pomo-icon-btn primary" id="dp-pomo-toggle" title="${dpTimerId ? "Pause" : "Start"}" aria-label="${dpTimerId ? "Pause" : "Start"}">
+                            ${dpTimerId
+                              ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`
+                              : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4c0 .7.8 1.1 1.4.7l11.2-7.2c.6-.4.6-1.1 0-1.5L8.4 4.1C7.8 3.7 7 4.1 7 4.8Z"/></svg>`
+                            }
+                          </button>
+                          <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-skip" title="Skip" aria-label="Skip">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="muted" style="font-size:12px;">Completed: <b>${t.pomoDone}</b></div>
+                  </div>
+                `;
+              })()}
               <hr class="dp-divider" />
 
               <h3 style="margin-bottom:8px;">WATER INTAKE</h3>
@@ -2689,10 +2797,25 @@ function linkedGoalsHtml(areaName) {
           }
           const el = document.getElementById("dp-pomo-clock");
           if (el) el.textContent = `${String(Math.floor(dpSecLeft / 60)).padStart(2, "0")}:${String(dpSecLeft % 60).padStart(2, "0")}`;
+          const arc = document.getElementById("dp-pomo-arc");
+          if (arc) {
+            const totalSec = 25 * 60;
+            const circ = 2 * Math.PI * 76;
+            const ratio = Math.max(0, Math.min(1, dpSecLeft / totalSec));
+            arc.setAttribute("stroke-dashoffset", (circ * (1 - ratio)).toFixed(2));
+          }
         }, 1000);
         renderTodo(root);
       };
       document.getElementById("dp-pomo-reset").onclick = () => { clearInterval(dpTimerId); dpTimerId = null; dpSecLeft = 25 * 60; renderTodo(root); };
+      document.getElementById("dp-pomo-skip").onclick = () => {
+        clearInterval(dpTimerId);
+        dpTimerId = null;
+        dpSecLeft = 25 * 60;
+        t.pomoDone += 1;
+        saveModule("todo");
+        renderTodo(root);
+      };
       document.getElementById("dp-water-glass").onclick = () => { t.waterGlasses += 1; saveModule("todo"); renderTodo(root); };
       document.getElementById("dp-water-half").onclick = () => { t.waterLiters += 0.5; saveModule("todo"); renderTodo(root); };
       const openQuoteModal = (mode = "add") => {
