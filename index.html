@@ -527,13 +527,40 @@
       }
     }
     .dp-task-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1.4fr) 112px 112px minmax(0, 1fr) minmax(0, 1.1fr) 34px;
+      display: flex;
+      flex-direction: column;
       gap: 8px;
-      align-items: center;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(124, 99, 130, 0.18);
+      min-width: 0;
     }
-    @media (max-width: 780px) {
-      .dp-task-row { grid-template-columns: 1fr 1fr; }
+    .dp-task-row input {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .dp-task-row .grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px;
+    }
+    .dp-task-row .dp-field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 0;
+    }
+    .dp-r-rm {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     @media (max-width: 900px) {
       .dp-kpi-grid, .dp-split-2 { grid-template-columns: 1fr; }
@@ -2094,16 +2121,25 @@ function linkedGoalsHtml(areaName) {
         `;
 
         const rowsWrap = backdrop.querySelector("#dp-modal-rows");
-        const addRow = () => {
+       const addRow = () => {
           const row = document.createElement("div");
           row.className = "dp-task-row";
           row.innerHTML = `
+            <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:nowrap;">
+              <span class="muted" style="font-size:11px; font-weight:600;">Task</span>
+              <button type="button" class="btn small danger dp-r-rm" title="Remove row">✕</button>
+            </div>
             <input type="text" class="dp-r-title" placeholder="Title..." />
-            <input type="time" class="dp-r-from" title="From" />
-            <input type="time" class="dp-r-to" title="To" />
+            <div class="grid-2">
+              <label class="dp-field-label">From
+                <input type="time" class="dp-r-from" title="From" />
+              </label>
+              <label class="dp-field-label">To
+                <input type="time" class="dp-r-to" title="To" />
+              </label>
+            </div>
             <input type="text" class="dp-r-loc" placeholder="Location..." />
             <input type="text" class="dp-r-others" placeholder="Others (note / URL)..." />
-            <button type="button" class="btn small danger dp-r-rm" title="Remove row">✕</button>
           `;
           row.querySelector(".dp-r-rm").onclick = () => {
             if (rowsWrap.children.length > 1) row.remove();
