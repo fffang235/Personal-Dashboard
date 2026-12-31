@@ -2184,6 +2184,7 @@ function linkedGoalsHtml(areaName) {
           let added = 0;
           rows.forEach((rw, i) => {
             const title = (rw.querySelector(".dp-r-title")?.value || "").trim();
+            const date = rw.querySelector(".dp-r-date")?.value || todayStr;
             const from = rw.querySelector(".dp-r-from")?.value || "";
             const to = rw.querySelector(".dp-r-to")?.value || "";
             const location = (rw.querySelector(".dp-r-loc")?.value || "").trim();
@@ -2193,6 +2194,7 @@ function linkedGoalsHtml(areaName) {
             t.tasks.push({
               id: Date.now() + i,
               title: title || "Untitled",
+              date,
               from,
               to,
               location,
