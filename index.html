@@ -519,6 +519,29 @@
       flex-direction: column;
       gap: 10px;
     }
+    .dp-modal-card .dp-time-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+    .dp-modal-card .dp-time-row > label {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .dp-modal-card input[type="time"],
+    .dp-modal-card input[type="date"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+    }
     @media (max-width: 900px) {
       .dp-modal-card input,
       .dp-modal-card select,
@@ -2130,7 +2153,7 @@ function linkedGoalsHtml(areaName) {
               <button type="button" class="btn small danger dp-r-rm" title="Remove row">✕</button>
             </div>
             <input type="text" class="dp-r-title" placeholder="Title..." />
-            <div class="grid-2">
+           <div class="dp-time-row">
               <label class="dp-field-label">From
                 <input type="time" class="dp-r-from" title="From" />
               </label>
@@ -2209,7 +2232,7 @@ function linkedGoalsHtml(areaName) {
               <button type="button" class="btn small" id="dp-edit-close">✕</button>
             </div>
             <input type="text" id="dp-e-title" value="${String(task.title || "").replace(/"/g, "&quot;")}" placeholder="Title..." />
-            <div class="grid-2" style="gap:8px;">
+           <div class="dp-time-row">
               <label class="muted" style="font-size:11px;">From
                 <input type="time" id="dp-e-from" value="${task.from || ""}" />
               </label>
