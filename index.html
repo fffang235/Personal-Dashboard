@@ -730,14 +730,31 @@
     }
     .dp-qotd-card {
       position: relative;
-      padding: 18px 16px 16px;
-      border-radius: 18px;
-      background: linear-gradient(155deg, #E8F5EE 0%, #F5F2FA 55%, #FDF3F6 100%);
-      border: 1px solid rgba(110, 79, 118, 0.2);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 16px rgba(67, 43, 74, 0.08);
+      min-height: 205px;
+      padding: 26px 18px 22px;
+      border-radius: 20px;
+      border: 1px solid rgba(110, 79, 118, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 6px 18px rgba(67, 43, 74, 0.09);
       text-align: center;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
+    .dp-qotd-card.is-dark .dp-qotd-text { color: #F8F4FC; }
+    .dp-qotd-card.is-dark .dp-qotd-author { color: rgba(248, 244, 252, 0.82); }
+    .dp-qotd-bg-0 { background: linear-gradient(180deg, #F6EFE6 0%, #D9E8EE 52%, #E7F0EC 100%); }
+    .dp-qotd-bg-1 { background: linear-gradient(180deg, #C7DCE3 0%, #DCE6EA 100%); }
+    .dp-qotd-bg-2 { background: linear-gradient(180deg, #F5F3EE 0%, #ECE9E2 100%); }
+    .dp-qotd-bg-3 { background: linear-gradient(180deg, #2D223A 0%, #5E3A4C 55%, #8D5863 100%); }
+    .dp-qotd-bg-4 { background: linear-gradient(180deg, #6E6BB0 0%, #B888B8 52%, #EBB7A6 100%); }
+    .dp-qotd-bg-5 { background: linear-gradient(180deg, #F7ECE6 0%, #EBD7D7 100%); }
+    .dp-qotd-bg-6 { background: linear-gradient(180deg, #E3ECE7 0%, #CBDAD2 100%); }
+    .dp-qotd-bg-7 { background: linear-gradient(180deg, #F8F1DC 0%, #EFE1CE 100%); }
+    .dp-qotd-bg-8 { background: linear-gradient(180deg, #233044 0%, #445875 60%, #8E9BAE 100%); }
+    .dp-qotd-bg-9 { background: linear-gradient(180deg, #EAE4F5 0%, #F6E9EE 100%); }
     .dp-qotd-deco {
       display: flex;
       justify-content: center;
@@ -2269,30 +2286,50 @@ function linkedGoalsHtml(areaName) {
                 </div>
               </div>
               ${(() => {
-                if (!Array.isArray(t.quotes)) {
-                  t.quotes = t.quote && String(t.quote).trim()
-                    ? [{ id: 1, text: String(t.quote).trim(), author: "" }]
-                    : [{ id: 1, text: "You can't make a cloudy day a sunny day, but you can embrace it.", author: "Jane Lynch" }];
+                if (!Array.isArray(t.quotes) || !t.quotes.length) {
+                  t.quotes = [
+                    { id: 1, text: "The moon is my witness.", author: "" },
+                    { id: 2, text: "You are magical.", author: "" },
+                    { id: 3, text: "There’s always a reason to smile.", author: "" },
+                    { id: 4, text: "Vibes don’t lie.", author: "" },
+                    { id: 5, text: "Some goodbyes set us free.", author: "" }
+                  ];
                 }
-                if (!t.activeQuoteId && t.quotes.length) t.activeQuoteId = t.quotes[0].id;
-                const activeQ = t.quotes.find(q => q.id === t.activeQuoteId) || t.quotes[0] || { text: "Add a quote for today.", author: "" };
+                const dayKey = t.date || todayStr;
+                const hashDay = s => Array.from(String(s)).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
+                const seed = hashDay(dayKey);
+
+                if (!t.quotePinnedDate || t.quotePinnedDate !== dayKey) {
+                  const autoQ = t.quotes[seed % t.quotes.length];
+                  t.activeQuoteId = autoQ.id;
+                  t.quote = autoQ.text;
+                  t.quotePinnedDate = dayKey;
+                }
+                const activeQ = t.quotes.find(q => q.id === t.activeQuoteId) || t.quotes[seed % t.quotes.length];
+
+                t.qotdBgByDate = t.qotdBgByDate && typeof t.qotdBgByDate === "object" ? t.qotdBgByDate : {};
+                if (typeof t.qotdBgByDate[dayKey] !== "number") {
+                  t.qotdBgByDate[dayKey] = (seed + 3) % 10;
+                }
+                const bgIdx = ((t.qotdBgByDate[dayKey] % 10) + 10) % 10;
+                const isDarkBg = bgIdx === 3 || bgIdx === 4 || bgIdx === 8;
                 const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+                const motifSvg = isDarkBg
+                  ? `<svg width="22" height="22" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M18.5 18.2A8 8 0 0 1 10.8 7.5c0-.6.1-1.2.2-1.8A9.2 9.2 0 1 0 21.8 17c-.6.4-1.6.9-3.3 1.2Z" stroke="rgba(255,248,255,0.85)" stroke-width="1.4" fill="rgba(255,248,255,0.14)"/></svg>`
+                  : (bgIdx % 2 === 0
+                    ? `<svg width="52" height="24" viewBox="0 0 56 28" fill="none" aria-hidden="true"><path d="M28 25C27 17 22 11 14 8M28 25C29 16 34 10 43 7" stroke="rgba(74,53,80,0.42)" stroke-width="1.3" stroke-linecap="round"/><ellipse cx="18" cy="13" rx="4.5" ry="2.2" transform="rotate(-25 18 13)" fill="rgba(227,180,148,0.65)" stroke="rgba(74,53,80,0.35)" stroke-width="0.9"/><ellipse cx="38" cy="12" rx="4.5" ry="2.2" transform="rotate(25 38 12)" fill="rgba(227,180,148,0.65)" stroke="rgba(74,53,80,0.35)" stroke-width="0.9"/></svg>`
+                    : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.2 15.6A6.8 6.8 0 0 1 8.4 6.8c0-.5.1-1 .2-1.5A7.8 7.8 0 1 0 19.2 15.4c-.6.1-1.3.2-2 .2Z" stroke="rgba(74,53,80,0.45)" stroke-width="1.4"/></svg>`);
+
                 return `
-                  <div class="dp-qotd-card" id="dp-qotd-card">
-                    <div class="dp-qotd-deco" aria-hidden="true">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" fill="#F2C679"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" stroke="#E4B15D" stroke-width="1.8" stroke-linecap="round"/></svg>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 4c-1.3 2.1-1.3 4 0 6 1.3-2 1.3-3.9 0-6Zm0 16c-1.3-2.1-1.3-4 0-6 1.3 2 1.3 3.9 0 6ZM4 12c2.1-1.3 4-1.3 6 0-2 1.3-3.9 1.3-6 0Zm16 0c-2.1-1.3-4-1.3-6 0 2 1.3 3.9 1.3 6 0Z" fill="#E9A8BE"/></svg>
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M17.5 14.8A6.5 6.5 0 0 1 9.2 6.5c0-.6.1-1.2.2-1.8A7.5 7.5 0 1 0 19.3 14.6c-.6.1-1.2.2-1.8.2Z" fill="#B5A6DF"/></svg>
-                    </div>
+                  <div class="dp-qotd-card dp-qotd-bg-${bgIdx} ${isDarkBg ? "is-dark" : ""}" id="dp-qotd-card" title="Click to manage quotes">
                     <div class="dp-qotd-text">“${esc(activeQ.text)}”</div>
                     ${activeQ.author ? `<div class="dp-qotd-author">— ${esc(activeQ.author)}</div>` : ""}
-                    <svg class="dp-qotd-corner-leaf" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                      <path d="M12 54C20 30 36 18 58 12C52 34 40 50 12 54Z" fill="#8CC4A8"/>
-                      <path d="M18 48L50 18" stroke="#68A387" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
+                    <div style="margin-top:12px; display:flex; justify-content:center;">${motifSvg}</div>
                   </div>
                 `;
               })()}
+            </div>
             </div>
 
            <div class="dp-right-sched">
@@ -2711,6 +2748,7 @@ function linkedGoalsHtml(areaName) {
             const newQ = { id: Date.now(), text, author };
             t.quotes.unshift(newQ);
             t.activeQuoteId = newQ.id;
+            t.quotePinnedDate = t.date || todayStr;
             t.quote = text;
             saveModule("todo");
             closeQ();
