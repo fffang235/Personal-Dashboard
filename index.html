@@ -785,7 +785,6 @@
   <script>
     const NAV_ITEMS = [
       { id: "todo", label: "Daily Planner" },
-      { id: "radar", label: "Overview" },
       { id: "yearly", label: "Yearly Goal" },
       { id: "physical", label: "Physical Health" },
       { id: "mental", label: "Mental Health" },
@@ -1272,7 +1271,6 @@ function linkedGoalsHtml(areaName) {
     function renderView() {
       const root = document.getElementById("view-root");
       const map = {
-        radar: renderRadar,
         yearly: renderYearly,
         todo: renderTodo,
         physical: renderPhysical,
@@ -1287,7 +1285,7 @@ function linkedGoalsHtml(areaName) {
         diary: renderDiary,
         backup: renderBackup
       };
-      (map[activeTab] || renderRadar)(root);
+      (map[activeTab] || renderTodo)(root);
     }
 
    function radarRangeStats(entries, axes, fromStr, toStr) {
