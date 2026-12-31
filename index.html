@@ -526,14 +526,59 @@
         font-size: 16px;
       }
     }
-    .dp-task-row {
+   .dp-task-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(124, 99, 130, 0.22);
+    }
+    .dp-task-row:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .dp-tr-line1 {
       display: grid;
-      grid-template-columns: minmax(0, 1.4fr) 112px 112px minmax(0, 1fr) minmax(0, 1.1fr) 34px;
+      grid-template-columns: minmax(0, 1.6fr) minmax(112px, 0.85fr);
       gap: 8px;
       align-items: center;
     }
-    @media (max-width: 780px) {
-      .dp-task-row { grid-template-columns: 1fr 1fr; }
+    .dp-tr-line2 {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .dp-time-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .dp-time-field input[type="time"] {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 6px;
+      font-size: 13px;
+    }
+    .dp-tr-line3 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 34px;
+      gap: 8px;
+      align-items: center;
+    }
+    .dp-r-rm {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     @media (max-width: 900px) {
       .dp-kpi-grid, .dp-split-2 { grid-template-columns: 1fr; }
@@ -2039,7 +2084,10 @@ function linkedGoalsHtml(areaName) {
               <div class="timeline-wrap">
                 <div class="timeline-grid">
                   ${hours.map(h => {
+                    const activeDate = t.date || todayStr;
                     const items = t.tasks.filter(x => {
+                      const taskDate = x.date || todayStr;
+                      if (taskDate !== activeDate) return false;
                       if (x.from && /^\d{2}:\d{2}/.test(x.from)) {
                         return Number(x.from.slice(0, 2)) === h;
                       }
@@ -2067,12 +2115,13 @@ function linkedGoalsHtml(areaName) {
       `;
 
      const dpDateEl = document.getElementById("dp-date");
-      dpDateEl.value = todayStr;
+      dpDateEl.value = t.date || todayStr;
       dpDateEl.onchange = e => {
         const picked = e.target.value || getLocalDateStr();
         t.date = picked;
         dpLastSystemDate = picked;
         saveModule("todo");
+        renderTodo(root);
       };
  
       document.getElementById("dp-open-tasks-modal").onclick = () => {
@@ -2098,12 +2147,19 @@ function linkedGoalsHtml(areaName) {
           const row = document.createElement("div");
           row.className = "dp-task-row";
           row.innerHTML = `
-            <input type="text" class="dp-r-title" placeholder="Title..." />
-            <input type="time" class="dp-r-from" title="From" />
-            <input type="time" class="dp-r-to" title="To" />
-            <input type="text" class="dp-r-loc" placeholder="Location..." />
-            <input type="text" class="dp-r-others" placeholder="Others (note / URL)..." />
-            <button type="button" class="btn small danger dp-r-rm" title="Remove row">✕</button>
+            <div class="dp-tr-line1">
+              <input type="text" class="dp-r-title" placeholder="Title..." />
+              <input type="date" class="dp-r-date" value="${todayStr}" title="Date" />
+            </div>
+            <div class="dp-tr-line2">
+              <label class="dp-time-field">From <input type="time" class="dp-r-from" title="From" /></label>
+              <label class="dp-time-field">To <input type="time" class="dp-r-to" title="To" /></label>
+            </div>
+            <div class="dp-tr-line3">
+              <input type="text" class="dp-r-loc" placeholder="Location..." />
+              <input type="text" class="dp-r-others" placeholder="Others (note / URL)..." />
+              <button type="button" class="btn small danger dp-r-rm" title="Remove row">✕</button>
+            </div>
           `;
           row.querySelector(".dp-r-rm").onclick = () => {
             if (rowsWrap.children.length > 1) row.remove();
