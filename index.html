@@ -278,7 +278,8 @@
     .cal-timeline {
       position: relative;
       display: grid;
-      grid-template-columns: 54px minmax(0, 1fr);
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 4px;
       min-width: 0;
     }
     .cal-hours {
@@ -291,9 +292,10 @@
       font-weight: 700;
       color: var(--text-muted);
       padding-left: 0;
-      padding-right: 6px;
+      padding-right: 0;
       text-align: left;
       line-height: 1;
+      transform: translateY(-5px);
     }
     .cal-track {
       position: relative;
