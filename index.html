@@ -2515,6 +2515,10 @@ function linkedGoalsHtml(areaName) {
           task.others = others;
           task.hour = (from && /^\d{2}:\d{2}/.test(from)) ? Number(from.slice(0, 2)) : null;
           
+          const tlWrap = root.querySelector(".timeline-wrap");
+          const prevScrollTop = tlWrap ? tlWrap.scrollTop : 0;
+          const prevWinY = window.scrollY;
+
           document.removeEventListener("keydown", onEsc);
           if (document.activeElement && typeof document.activeElement.blur === "function") {
             document.activeElement.blur();
@@ -2525,6 +2529,14 @@ function linkedGoalsHtml(areaName) {
           }
           saveModule("todo");
           renderTodo(root);
+
+          requestAnimationFrame(() => {
+            const nextTlWrap = root.querySelector(".timeline-wrap");
+            if (nextTlWrap) nextTlWrap.scrollTop = prevScrollTop;
+            if (!(window.visualViewport && window.visualViewport.scale > 1)) {
+              window.scrollTo({ top: prevWinY, left: 0, behavior: "instant" });
+            }
+          });
         };
 
         const onEsc = ev => { if (ev.key === "Escape") saveAndClose(); };
