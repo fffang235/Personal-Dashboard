@@ -503,6 +503,9 @@
       justify-content: center;
       padding: 16px;
     }
+    .dp-modal-backdrop {
+      touch-action: manipulation;
+    }
     .dp-modal-card {
       width: min(760px, 100%);
       max-height: 84vh;
@@ -515,6 +518,13 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+    @media (max-width: 900px) {
+      .dp-modal-card input,
+      .dp-modal-card select,
+      .dp-modal-card textarea {
+        font-size: 16px;
+      }
     }
     .dp-task-row {
       display: grid;
@@ -2194,7 +2204,13 @@ function linkedGoalsHtml(areaName) {
           }
 
           document.removeEventListener("keydown", onEsc);
+          if (document.activeElement && typeof document.activeElement.blur === "function") {
+            document.activeElement.blur();
+          }
           backdrop.remove();
+          if (window.visualViewport && window.visualViewport.scale > 1) {
+            window.scrollTo({ top: window.scrollY, left: 0, behavior: "instant" });
+          }
           saveModule("todo");
           renderTodo(root);
         };
