@@ -1974,25 +1974,9 @@ function linkedGoalsHtml(areaName) {
           </div>
           <hr class="dp-divider" />
 
-          <div class="dp-kpi-grid">
-            <div class="dp-kpi-cell">
-              <div class="muted" style="font-size:12px;">Task completed</div>
-              <div style="font-size:20px; font-weight:700;">${doneCount}/${totalCount} (${pct}%)</div>
-            </div>
-            <div class="dp-kpi-cell">
-              <div class="muted" style="font-size:12px;">Productivity</div>
-              <div class="row" style="gap:8px; margin-top:4px;">
-                <input type="range" min="1" max="10" value="${t.productivity}" id="dp-prod" style="width:120px; padding:0; box-shadow:none;" />
-                <b>${t.productivity}/10</b>
-              </div>
-            </div>
-            <div class="dp-kpi-cell">
-              <div class="muted" style="font-size:12px;">Mood</div>
-              <div class="row" style="gap:8px; margin-top:4px;">
-                <input type="range" min="1" max="10" value="${t.mood}" id="dp-mood" style="width:120px; padding:0; box-shadow:none;" />
-                <b>${t.mood}/10</b>
-              </div>
-            </div>
+         <div class="row" style="justify-content:space-between; align-items:baseline; gap:12px; padding:4px 0;">
+            <span class="muted" style="font-size:13px; font-weight:600;">Task completed</span>
+            <span style="font-size:20px; font-weight:700;">${doneCount}/${totalCount} (${pct}%)</span>
           </div>
 
           <hr class="dp-divider" />
@@ -2080,8 +2064,7 @@ function linkedGoalsHtml(areaName) {
         dpLastSystemDate = picked;
         saveModule("todo");
       };
-      document.getElementById("dp-prod").onchange = e => { t.productivity = Number(e.target.value); saveModule("todo"); renderTodo(root); };
-      document.getElementById("dp-mood").onchange = e => { t.mood = Number(e.target.value); saveModule("todo"); renderTodo(root); };
+ 
       document.getElementById("dp-open-tasks-modal").onclick = () => {
         document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
         const backdrop = document.createElement("div");
