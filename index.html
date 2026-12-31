@@ -740,25 +740,20 @@
     }
     .dp-pomo-ring {
       position: relative;
-      width: 176px;
-      height: 176px;
+      width: 138px;
+      height: 138px;
       display: grid;
       place-items: center;
     }
-    .dp-pomo-ring svg {
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-    }
     .dp-pomo-track {
       fill: none;
-      stroke: rgba(124, 99, 130, 0.16);
-      stroke-width: 8;
+      stroke: rgba(124, 99, 130, 0.14);
+      stroke-width: 5.5;
     }
     .dp-pomo-arc {
       fill: none;
       stroke: url(#dpPomoGrad);
-      stroke-width: 8;
+      stroke-width: 5.5;
       stroke-linecap: round;
       transition: stroke-dashoffset 0.35s linear;
     }
@@ -769,42 +764,48 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 16px;
+      gap: 7px;
+      padding: 10px;
     }
     .dp-pomo-time {
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
       line-height: 1;
       color: var(--text-main);
+      font-variant-numeric: tabular-nums;
     }
     .dp-pomo-controls {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
     }
     .dp-pomo-icon-btn {
-      width: 32px;
-      height: 32px;
+      width: 24px;
+      height: 24px;
       padding: 0;
       border-radius: 999px;
-      border: 1px solid rgba(124, 99, 130, 0.24);
-      background: rgba(255, 250, 253, 0.92);
-      color: var(--text-main);
+      border: 1px solid rgba(124, 99, 130, 0.18);
+      background: rgba(255, 250, 253, 0.85);
+      color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      transition: transform 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+    .dp-pomo-icon-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 250, 253, 0.98);
     }
     .dp-pomo-icon-btn.primary {
-      width: 38px;
-      height: 38px;
+      width: 28px;
+      height: 28px;
       border: 0;
       background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
       color: #fff;
-      box-shadow: 0 6px 14px rgba(184, 108, 201, 0.28);
+      box-shadow: 0 4px 10px rgba(184, 108, 201, 0.24);
     }
    .dp-qotd-card {
       position: relative;
@@ -2364,16 +2365,16 @@ function linkedGoalsHtml(areaName) {
                         <div class="dp-pomo-time" id="dp-pomo-clock">${mm}:${ss}</div>
                         <div class="dp-pomo-controls">
                           <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-reset" title="Reset" aria-label="Reset">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
                           </button>
                           <button type="button" class="dp-pomo-icon-btn primary" id="dp-pomo-toggle" title="${dpTimerId ? "Pause" : "Start"}" aria-label="${dpTimerId ? "Pause" : "Start"}">
                             ${dpTimerId
-                              ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`
-                              : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4c0 .7.8 1.1 1.4.7l11.2-7.2c.6-.4.6-1.1 0-1.5L8.4 4.1C7.8 3.7 7 4.1 7 4.8Z"/></svg>`
+                              ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></svg>`
+                              : `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>`
                             }
                           </button>
                           <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-skip" title="Skip" aria-label="Skip">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5v11l8.5-5.5L5 6.5Z"/><path d="M18.5 6v12"/></svg>
                           </button>
                         </div>
                       </div>
