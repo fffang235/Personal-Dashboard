@@ -1905,13 +1905,53 @@ function linkedGoalsHtml(areaName) {
       });
     }
 
+ function getLocalDateStr(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     let dpTimerId = null;
     let dpSecLeft = 25 * 60;
+    let dpLastSystemDate = getLocalDateStr();
+    let dpDateWatcherStarted = false;
+
+    function startDailyPlannerDateWatcher() {
+      if (dpDateWatcherStarted) return;
+      dpDateWatcherStarted = true;
+
+      const syncTodayIfChanged = () => {
+        const nowStr = getLocalDateStr();
+        if (nowStr !== dpLastSystemDate) {
+          dpLastSystemDate = nowStr;
+          if (state.todo) {
+            state.todo.date = nowStr;
+            saveModule("todo");
+          }
+          if (activeTab === "todo") {
+            const root = document.getElementById("view-root");
+            if (root) renderTodo(root);
+          }
+        }
+      };
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) syncTodayIfChanged();
+      });
+      window.addEventListener("focus", syncTodayIfChanged);
+      setInterval(syncTodayIfChanged, 60 * 1000);
+    }
 
     function renderTodo(root) {
+      startDailyPlannerDateWatcher();
       const t = state.todo;
+      const todayStr = getLocalDateStr();
       t.tasks = Array.isArray(t.tasks) ? t.tasks : [];
-      if (!t.date) t.date = new Date().toISOString().slice(0, 10);
+      if (t.date !== todayStr && dpLastSystemDate === todayStr) {
+        t.date = todayStr;
+      }
+      if (!t.date) t.date = todayStr;
       if (typeof t.productivity !== "number") t.productivity = 7;
       if (typeof t.mood !== "number") t.mood = 7;
       if (typeof t.waterGlasses !== "number") t.waterGlasses = 0;
@@ -1928,11 +1968,10 @@ function linkedGoalsHtml(areaName) {
 
       root.innerHTML = `
         <div class="card">
-          <div class="row" style="justify-content:space-between; align-items:center;">
+         <div class="row" style="justify-content:space-between; align-items:center;">
             <h2 style="margin:0;">DAILY PLANNER</h2>
-            <input type="date" id="dp-date" value="${t.date}" style="width:auto; padding:6px 10px;" />
+            <input type="date" id="dp-date" value="${todayStr}" style="width:auto; padding:6px 10px;" />
           </div>
-
           <hr class="dp-divider" />
 
           <div class="dp-kpi-grid">
@@ -2033,7 +2072,14 @@ function linkedGoalsHtml(areaName) {
         </div>
       `;
 
-      document.getElementById("dp-date").onchange = e => { t.date = e.target.value; saveModule("todo"); };
+     const dpDateEl = document.getElementById("dp-date");
+      dpDateEl.value = todayStr;
+      dpDateEl.onchange = e => {
+        const picked = e.target.value || getLocalDateStr();
+        t.date = picked;
+        dpLastSystemDate = picked;
+        saveModule("todo");
+      };
       document.getElementById("dp-prod").onchange = e => { t.productivity = Number(e.target.value); saveModule("todo"); renderTodo(root); };
       document.getElementById("dp-mood").onchange = e => { t.mood = Number(e.target.value); saveModule("todo"); renderTodo(root); };
       document.getElementById("dp-open-tasks-modal").onclick = () => {
