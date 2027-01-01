@@ -1687,50 +1687,58 @@
           };
 
           const handle = row.querySelector("[data-nhandle]");
-          let pointerDragging = false;
-          let activePointerId = null;
-          let prevOverflow = "";
           handle.addEventListener("pointerdown", e => {
             if (e.pointerType === "mouse" && e.button !== 0) return;
             e.preventDefault();
-            pointerDragging = true;
-            activePointerId = e.pointerId;
+            e.stopPropagation();
+
+            const activePointerId = e.pointerId;
+            const dragRowEl = row;
             dragId = id;
-            prevOverflow = listEl.style.overflowY;
-            listEl.style.overflowY = "hidden";
-            try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-            row.classList.add("is-dragging");
+            dragRowEl.classList.add("is-dragging");
+
+            const prevTouchAction = listEl.style.touchAction;
+            listEl.style.touchAction = "none";
+
+            const onMove = ev => {
+              if (ev.pointerId !== activePointerId) return;
+              ev.preventDefault();
+
+              const listRect = listEl.getBoundingClientRect();
+              if (ev.clientY < listRect.top + 28) listEl.scrollTop -= 10;
+              else if (ev.clientY > listRect.bottom - 28) listEl.scrollTop += 10;
+
+              const others = Array.from(listEl.querySelectorAll(".nav-manage-row")).filter(r => r !== dragRowEl);
+              const hit = others.find(r => {
+                const rect = r.getBoundingClientRect();
+                return ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+              });
+              if (!hit) return;
+
+              const rect = hit.getBoundingClientRect();
+              const after = ev.clientY > rect.top + rect.height / 2;
+              const refNode = after ? hit.nextSibling : hit;
+              if (refNode !== dragRowEl) {
+                listEl.insertBefore(dragRowEl, refNode);
+              }
+            };
+
+            const cleanup = ev => {
+              if (ev && ev.pointerId !== undefined && ev.pointerId !== activePointerId) return;
+              window.removeEventListener("pointermove", onMove);
+              window.removeEventListener("pointerup", cleanup);
+              window.removeEventListener("pointercancel", cleanup);
+              listEl.style.touchAction = prevTouchAction;
+              dragRowEl.classList.remove("is-dragging");
+              dragId = null;
+              draftOrder = Array.from(listEl.querySelectorAll(".nav-manage-row")).map(r => r.dataset.nid);
+              drawRows();
+            };
+
+            window.addEventListener("pointermove", onMove, { passive: false });
+            window.addEventListener("pointerup", cleanup);
+            window.addEventListener("pointercancel", cleanup);
           });
-          handle.addEventListener("pointermove", e => {
-            if (!pointerDragging || !dragId || e.pointerId !== activePointerId) return;
-            e.preventDefault();
-            const dragRowEl = listEl.querySelector(`.nav-manage-row[data-nid="${dragId}"]`);
-            if (!dragRowEl) return;
-            const rows = Array.from(listEl.querySelectorAll(".nav-manage-row")).filter(r => r !== dragRowEl);
-            const hit = rows.find(r => {
-              const rect = r.getBoundingClientRect();
-              return e.clientY >= rect.top && e.clientY <= rect.bottom;
-            });
-            if (!hit) return;
-            const rect = hit.getBoundingClientRect();
-            const after = e.clientY > rect.top + rect.height / 2;
-            const refNode = after ? hit.nextSibling : hit;
-            if (refNode !== dragRowEl) {
-              listEl.insertBefore(dragRowEl, refNode);
-            }
-          });
-          const endPointer = e => {
-            if (!pointerDragging || (activePointerId !== null && e && e.pointerId !== activePointerId)) return;
-            pointerDragging = false;
-            activePointerId = null;
-            dragId = null;
-            listEl.style.overflowY = prevOverflow;
-            draftOrder = Array.from(listEl.querySelectorAll(".nav-manage-row")).map(r => r.dataset.nid);
-            drawRows();
-          };
-          handle.addEventListener("pointerup", endPointer);
-          handle.addEventListener("pointercancel", endPointer);
-          handle.addEventListener("lostpointercapture", endPointer);
         });
       };
 
