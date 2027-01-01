@@ -2465,8 +2465,8 @@ function linkedGoalsHtml(areaName) {
                 const ticksSvg = Array.from({ length: 60 }, (_, i) => {
                   const isHour = i % 5 === 0;
                   const ang = (i * 6 * Math.PI) / 180;
-                  const rOuter = 86;
-                  const rInner = isHour ? 78 : 82.5;
+                  const rOuter = 69.5;
+                  const rInner = isHour ? 61.5 : 66;
                   const x1 = (90 + rInner * Math.sin(ang)).toFixed(2);
                   const y1 = (90 - rInner * Math.cos(ang)).toFixed(2);
                   const x2 = (90 + rOuter * Math.sin(ang)).toFixed(2);
