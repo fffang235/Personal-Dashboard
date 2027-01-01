@@ -4917,7 +4917,21 @@ function linkedGoalsHtml(areaName) {
         backdrop.querySelector("#diary-pop-close").onclick = saveAndClose;
       };
 
-      const visibleItems = items.filter(it => hasContent(it.html));
+      const showAll = Boolean(d.showAll);
+      const visibleItems = showAll
+        ? Object.keys(d.byDate)
+            .sort()
+            .reverse()
+            .flatMap(dt => (d.byDate[dt]?.items || [])
+              .filter(it => hasContent(it.html))
+              .map(it => ({ ...it, _dateKey: dt }))
+            )
+            .sort((a, b) => {
+              const ka = `${a.meta?.date || a._dateKey || ""} ${a.meta?.time || "00:00"}`;
+              const kb = `${b.meta?.date || b._dateKey || ""} ${b.meta?.time || "00:00"}`;
+              return kb.localeCompare(ka) || ((b.id || 0) - (a.id || 0));
+            })
+        : items.filter(it => hasContent(it.html)).map(it => ({ ...it, _dateKey: date }));
 
       root.innerHTML = `
         <div class="card">
@@ -4937,7 +4951,8 @@ function linkedGoalsHtml(areaName) {
                   ${savedDates.map(dt => `<option value="${dt}" ${dt === date ? "selected" : ""}>${dt}</option>`).join("")}
                 </select>
               ` : ""}
-              ${!visibleItems.length ? `<button type="button" class="btn primary small" id="diary-write-btn">Write</button>` : ""}
+              ${!visibleItems.length && !showAll ? `<button type="button" class="btn primary small" id="diary-write-btn">Write</button>` : ""}
+              <button type="button" class="btn small ${showAll ? "primary" : ""}" id="diary-all-btn" title="Show all diary entries">${showAll ? "All ✓" : "All"}</button>
               <button type="button" class="btn primary small" id="diary-add-btn" title="Add another diary entry for ${date}">+</button>
             </div>
           </div>
@@ -4978,6 +4993,7 @@ function linkedGoalsHtml(areaName) {
 
       const pickDate = async nextDate => {
         if (!nextDate) return;
+        d.showAll = false;
         d.activeDate = nextDate;
         await saveModule("diary");
         renderDiary(root);
@@ -4986,6 +5002,13 @@ function linkedGoalsHtml(areaName) {
       document.getElementById("diary-date-picker").onchange = e => pickDate(e.target.value);
       const histSel = document.getElementById("diary-history-select");
       if (histSel) histSel.onchange = e => pickDate(e.target.value);
+      const allBtn = document.getElementById("diary-all-btn");
+      if (allBtn) {
+        allBtn.onclick = () => {
+          d.showAll = !d.showAll;
+          renderDiary(root);
+        };
+      }
       const writeBtn = document.getElementById("diary-write-btn");
       if (writeBtn) writeBtn.onclick = () => openDiaryPopup(null, true);
       document.getElementById("diary-add-btn").onclick = () => openDiaryPopup(null, true);
@@ -4999,13 +5022,17 @@ function linkedGoalsHtml(areaName) {
 
       root.querySelectorAll("[data-dview]").forEach(box => box.onclick = () => {
         const id = Number(box.dataset.dview);
-        const found = items.find(x => x.id === id);
+        const found = visibleItems.find(x => x.id === id);
         if (found) openDiaryPopup(found, false);
       });
 
       root.querySelectorAll("[data-ddel]").forEach(btn => btn.onclick = async () => {
         const id = Number(btn.dataset.ddel);
-        d.byDate[date].items = items.filter(x => x.id !== id);
+        const found = visibleItems.find(x => x.id === id);
+        const targetDt = found?._dateKey || date;
+        if (d.byDate[targetDt] && Array.isArray(d.byDate[targetDt].items)) {
+          d.byDate[targetDt].items = d.byDate[targetDt].items.filter(x => x.id !== id);
+        }
         d.expandedIds = d.expandedIds.filter(x => x !== id);
         await saveModule("diary");
         renderDiary(root);
