@@ -2831,9 +2831,9 @@ function linkedGoalsHtml(areaName) {
           </div>
 
           <p class="muted" style="margin-bottom:10px;">Goals for <b>${displayLabel}</b> in <b>${y.activeYear}</b>.</p>
-          <div class="row" style="margin-bottom:10px;">
-            <input id="y-goal-input" placeholder="Add a goal for ${displayLabel} (${y.activeYear})..." />
-            <button class="btn primary" id="y-goal-add">+ Add</button>
+          <div class="row" style="margin-bottom:10px; flex-wrap:nowrap; align-items:center;">
+            <input id="y-goal-input" placeholder="Add a goal for ${displayLabel} (${y.activeYear})..." style="flex:1; min-width:0;" />
+            <button type="button" class="btn primary" id="y-goal-add" title="Add goal" aria-label="Add goal" style="width:38px; height:38px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:18px; line-height:1; flex-shrink:0;">+</button>
           </div>
           ${areaGoals.map(g => `
             <div class="list-item" style="align-items:center;">
@@ -3162,12 +3162,22 @@ function linkedGoalsHtml(areaName) {
         };
       }
 
-      document.getElementById("y-goal-add").onclick = () => {
-        const title = document.getElementById("y-goal-input").value.trim();
+      const submitGoal = () => {
+        const inp = document.getElementById("y-goal-input");
+        const title = (inp?.value || "").trim();
         if (!title) return;
         yrData.goals.unshift({ id: Date.now(), area: activeArea, title, done: false });
         saveModule("yearly");
         renderYearly(root);
+        document.getElementById("y-goal-input")?.focus();
+      };
+      document.getElementById("y-goal-add").onclick = submitGoal;
+      document.getElementById("y-goal-input").onkeydown = ev => {
+        if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          submitGoal();
+        }
       };
       root.querySelectorAll("[data-ygid]").forEach(cb => cb.onchange = () => {
         const item = yrData.goals.find(x => x.id === Number(cb.dataset.ygid));
