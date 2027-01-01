@@ -3590,7 +3590,7 @@ function linkedGoalsHtml(areaName) {
               ${(() => {
                 const viewDate = t.date || todayStr;
                 const dayTasks = t.tasks.filter(x =>
-                  x.done ? (x.completedDate === viewDate) : ((x.date || todayStr) === viewDate)
+                  x.done ? (x.completedDate === viewDate) : ((x.date || todayStr) <= viewDate)
                 );
                 return dayTasks.map(task => `
                   <div class="list-item" style="padding:8px 10px;">
