@@ -193,6 +193,23 @@
         0 6px 16px rgba(67, 43, 74, 0.11),
         inset 0 1px 0 rgba(255, 255, 255, 0.65);
     }
+    .food-meal-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 250, 253, 0.82);
+      border: 1px solid rgba(110, 79, 118, 0.16);
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .food-macro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, max-content));
+      gap: 2px 14px;
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
 
     h2 { margin: 0 0 6px; font-size: 22px; }
     h3 { margin: 0 0 10px; font-size: 16px; }
@@ -4630,8 +4647,57 @@ function linkedGoalsHtml(areaName) {
             </div>
 
             <div class="card" style="background:rgba(255,255,255,0.65); margin:0; display:flex; flex-direction:column;">
-              <h3>Food</h3>
-              <textarea id="p-food" placeholder="Meals, pre/post workout, notes..." style="flex:1; min-height:140px;">${p.foodLog || ""}</textarea>
+              <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0;">Food</h3>
+                <button type="button" class="btn primary small" id="ph-food-add-btn" title="Add meal" aria-label="Add meal" style="width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:16px; line-height:1;">+</button>
+              </div>
+              <div id="ph-food-list" style="display:flex; flex-direction:column; gap:2px;">
+                ${(() => {
+                  const meals = Array.isArray(p.meals) ? p.meals : [];
+                  if (!meals.length) {
+                    return `<p class="muted" style="margin:0;">No meals logged yet. Click + to add.</p>`;
+                  }
+                  const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                  const hasVal = v => v !== "" && v !== null && v !== undefined && !Number.isNaN(Number(v));
+
+                  return meals.map((m, idx) => {
+                    const mac = m.macros || {};
+                    const kcalText = hasVal(m.calories) ? ` (${Number(m.calories)} Kcal)` : "";
+                    const row1 = [
+                      hasVal(m.protein) ? `Protein ${Number(m.protein)}g` : "",
+                      hasVal(m.fat) ? `Fat ${Number(m.fat)}g` : "",
+                      hasVal(m.fiber) ? `Fiber ${Number(m.fiber)}g` : ""
+                    ].filter(Boolean);
+                    const row2 = [
+                      hasVal(m.sodium) ? `Sodium ${Number(m.sodium)}g` : "",
+                      hasVal(m.addedSugar) ? `Added sugar ${Number(m.addedSugar)}g` : "",
+                      hasVal(mac.extra) ? `${esc(mac.extraLabel || "Other")} ${Number(mac.extra)}` : ""
+                    ].filter(Boolean);
+                    const hasAnyMacro = row1.length > 0 || row2.length > 0;
+
+                    return `
+                      <div class="food-meal-card">
+                        <div class="row" style="justify-content:space-between; align-items:flex-start; gap:8px;">
+                          <div><b>${idx + 1}. ${esc(m.meal || "Meal")}${kcalText}</b></div>
+                          <button type="button" class="btn small danger" data-fdel="${m.id}" style="padding:2px 7px; font-size:11px;">✕</button>
+                        </div>
+                        <div style="margin-top:2px;">- ${esc(m.food || "")}</div>
+                        <div style="margin-top:3px; color:var(--text-muted); font-size:11.5px;">Macro:${hasAnyMacro ? "" : ""}</div>
+                        ${hasAnyMacro ? `
+                          <div class="food-macro-grid">
+                            <span>${row1[0] || ""}</span>
+                            <span>${row1[1] || ""}</span>
+                            <span>${row1[2] || ""}</span>
+                            <span>${row2[0] || ""}</span>
+                            <span>${row2[1] || ""}</span>
+                            <span>${row2[2] || ""}</span>
+                          </div>
+                        ` : ""}
+                      </div>
+                    `;
+                  }).join("");
+                })()}
+              </div>
             </div>
           </div>
           <button class="btn primary" id="p-save-vitals">Save Sleep & Food</button>
@@ -4722,7 +4788,124 @@ function linkedGoalsHtml(areaName) {
       document.getElementById("p-sleep").oninput = e => updateSleep(e.target.value);
       const sleepNumEl = document.getElementById("p-sleep-num");
       if (sleepNumEl) sleepNumEl.oninput = e => updateSleep(e.target.value);
-      document.getElementById("p-save-vitals").onclick = () => { p.foodLog = document.getElementById("p-food").value; saveModule("physical"); };
+      const saveVitalsBtn = document.getElementById("p-save-vitals");
+      if (saveVitalsBtn) {
+        saveVitalsBtn.onclick = () => { saveModule("physical"); };
+      }
+
+      const foodAddBtn = document.getElementById("ph-food-add-btn");
+      if (foodAddBtn) {
+        foodAddBtn.onclick = () => {
+          document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
+          const backdrop = document.createElement("div");
+          backdrop.className = "dp-modal-backdrop";
+          backdrop.innerHTML = `
+            <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(520px,100%);">
+              <div class="row" style="justify-content:space-between; align-items:center;">
+                <strong>Add Meal</strong>
+                <button type="button" class="btn small" id="ph-food-close">✕</button>
+              </div>
+
+              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                1. Meal
+                <select id="ph-f-meal">
+                  <option value="Breakfast">Breakfast</option>
+                  <option value="Brunch">Brunch</option>
+                  <option value="Lunch">Lunch</option>
+                  <option value="Dinner">Dinner</option>
+                  <option value="Extra Meal">Extra Meal</option>
+                  <option value="Snacks">Snacks</option>
+                </select>
+              </label>
+
+              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                2. What did you eat?
+                <textarea id="ph-f-desc" placeholder="Dish name and ingredients..." style="min-height:76px;"></textarea>
+              </label>
+
+              <div class="muted" style="font-size:12px; font-weight:600;">3. Macro Tracking (leave blank to hide)</div>
+              <div class="grid-3" style="gap:8px;">
+                <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                  Calories (Kcal)
+                  <input type="number" id="ph-f-kcal" min="0" step="1" placeholder="Optional" />
+                </label>
+                <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                  Protein (g)
+                  <input type="number" id="ph-f-pro" min="0" step="0.1" placeholder="Optional" />
+                </label>
+                <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                  Fat (g)
+                  <input type="number" id="ph-f-fat" min="0" step="0.1" placeholder="Optional" />
+                </label>
+                <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                  Fiber (g)
+                  <input type="number" id="ph-f-fib" min="0" step="0.1" placeholder="Optional" />
+                </label>
+                <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                  Sodium (g)
+                  <input type="number" id="ph-f-sod" min="0" step="0.01" placeholder="Optional" />
+                </label>
+                <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
+                  Added sugar (g)
+                  <input type="number" id="ph-f-sug" min="0" step="0.1" placeholder="Optional" />
+                </label>
+              </div>
+
+              <div class="row" style="justify-content:flex-end; gap:8px; margin-top:4px;">
+                <button type="button" class="btn primary small" id="ph-f-save">Save Meal</button>
+              </div>
+            </div>
+          `;
+
+          const closeModal = () => {
+            document.removeEventListener("keydown", onEsc);
+            backdrop.remove();
+          };
+          const onEsc = ev => { if (ev.key === "Escape") closeModal(); };
+          backdrop.addEventListener("click", ev => { if (ev.target === backdrop) closeModal(); });
+          document.body.appendChild(backdrop);
+          document.addEventListener("keydown", onEsc);
+
+          const numOrBlank = sel => {
+            const v = (backdrop.querySelector(sel)?.value ?? "").trim();
+            return v === "" ? "" : Number(v);
+          };
+
+          const commitMeal = () => {
+            const meal = backdrop.querySelector("#ph-f-meal")?.value || "Breakfast";
+            const food = (backdrop.querySelector("#ph-f-desc")?.value || "").trim();
+            if (!food) return;
+            if (!Array.isArray(p.meals)) p.meals = [];
+            p.meals.push({
+              id: Date.now(),
+              meal,
+              food,
+              calories: numOrBlank("#ph-f-kcal"),
+              protein: numOrBlank("#ph-f-pro"),
+              fat: numOrBlank("#ph-f-fat"),
+              fiber: numOrBlank("#ph-f-fib"),
+              sodium: numOrBlank("#ph-f-sod"),
+              addedSugar: numOrBlank("#ph-f-sug")
+            });
+            saveModule("physical");
+            closeModal();
+            renderPhysical(root);
+          };
+
+          backdrop.querySelector("#ph-food-close").onclick = closeModal;
+          backdrop.querySelector("#ph-f-save").onclick = commitMeal;
+          backdrop.querySelector("#ph-f-desc")?.focus();
+        };
+      }
+
+      root.querySelectorAll("[data-fdel]").forEach(btn => {
+        btn.onclick = () => {
+          const id = Number(btn.dataset.fdel);
+          p.meals = (p.meals || []).filter(x => x.id !== id);
+          saveModule("physical");
+          renderPhysical(root);
+        };
+      });
       root.querySelectorAll("[data-pcat]").forEach(btn => btn.onclick = () => { p.category = btn.dataset.pcat; renderPhysical(root); });
       document.getElementById("add-ex").onclick = async () => {
         const name = document.getElementById("ex-name").value.trim();
