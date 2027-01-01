@@ -3931,7 +3931,27 @@ function linkedGoalsHtml(areaName) {
         </div>
       `;
 
-     const dpDateEl = document.getElementById("dp-date");
+     const dpLeft = root.querySelector(".dp-left-stack");
+      if (dpLeft) {
+        const moveBefore = (el, target) => { if (el && target) target.before(el); };
+        const h3s = Array.from(dpLeft.querySelectorAll("h3"));
+        const waterH3 = h3s.find(x => x.textContent.includes("WATER INTAKE"));
+        const quoteH3 = h3s.find(x => x.textContent.includes("QUOTE OF THE DAY"));
+        const pomoH3 = h3s.find(x => x.textContent.includes("POMODORO"));
+        if (waterH3 && quoteH3 && pomoH3) {
+          const waterBlock = [
+            waterH3.parentElement,
+            waterH3.parentElement.nextElementSibling,
+            waterH3.parentElement.nextElementSibling?.nextElementSibling,
+            waterH3.parentElement.nextElementSibling?.nextElementSibling?.nextElementSibling
+          ];
+          const quoteBlock = [quoteH3.parentElement, quoteH3.parentElement.nextElementSibling];
+          waterBlock.forEach(n => moveBefore(n, quoteH3.parentElement));
+          quoteBlock.forEach(n => moveBefore(n, pomoH3));
+        }
+      }
+
+      const dpDateEl = document.getElementById("dp-date");
       dpDateEl.value = t.date || todayStr;
       dpDateEl.onchange = e => {
         const prevDate = t.date || todayStr;
