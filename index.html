@@ -5320,7 +5320,7 @@ function linkedGoalsHtml(areaName) {
       });
       
       root.innerHTML = `
-        <div class="card" style="position:relative; z-index:100;">
+        <div class="card" style="position:relative; z-index:10;">
           <h2>Book Tracker</h2>
           <div class="pill-bar" style="align-items:center;">
             ${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}
