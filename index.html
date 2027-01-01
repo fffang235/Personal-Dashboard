@@ -1194,10 +1194,13 @@
       { id: "experiences", label: "Experiences & Joy" },
       { id: "reading", label: "Reading" },
       { id: "spiritual", label: "Spiritual Life" },
+      { id: "education", label: "Education" },
+      { id: "languages", label: "Languages" },
+      { id: "traveling", label: "Traveling" },
+      { id: "others", label: "Others" },
       { id: "diary", label: "Diary" },
       { id: "backup", label: "Backup" }
     ];
-
     const DB_NAME = "phuongs_life_dashboard_db";
     const DB_VERSION = 1;
     const STORE_NAME = "records";
@@ -1874,6 +1877,10 @@ function linkedGoalsHtml(areaName) {
         experiences: renderExperiences,
         reading: renderReading,
         spiritual: renderSpiritual,
+        education: r => renderSimpleAreaTab(r, "education", "Education"),
+        languages: r => renderSimpleAreaTab(r, "languages", "Languages"),
+        traveling: r => renderSimpleAreaTab(r, "traveling", "Traveling"),
+        others: r => renderSimpleAreaTab(r, "others", "Others"),
         diary: renderDiary,
         backup: renderBackup
       };
@@ -5595,6 +5602,55 @@ function linkedGoalsHtml(areaName) {
         d.expandedIds = d.expandedIds.filter(x => x !== id);
         await saveModule("diary");
         renderDiary(root);
+      });
+    }
+
+    function renderSimpleAreaTab(root, key, title) {
+      const cur = state[key] && typeof state[key] === "object" ? state[key] : { note: "", items: [] };
+      state[key] = cur;
+      cur.items = Array.isArray(cur.items) ? cur.items : [];
+
+      root.innerHTML = `
+        <div class="card">
+          <h2>${title}</h2>
+          <textarea id="area-note-${key}" placeholder="Notes for ${title}...">${cur.note || ""}</textarea>
+          <div style="margin-top:10px;"><button class="btn primary" id="area-save-${key}">Save Note</button></div>
+        </div>
+        <div class="card">
+          <h3>Items</h3>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="area-inp-${key}" placeholder="Add item to ${title}..." />
+            <button class="btn primary" id="area-add-${key}">+ Add</button>
+          </div>
+          ${cur.items.map(it => `
+            <div class="list-item">
+              <label class="row"><input type="checkbox" ${it.done ? "checked" : ""} data-aid="${it.id}" style="width:auto;" /> <span>${it.title}</span></label>
+              <button class="btn small danger" data-adel="${it.id}">Delete</button>
+            </div>
+          `).join("") || `<p class="muted">No items yet.</p>`}
+        </div>
+      `;
+
+      document.getElementById(`area-save-${key}`).onclick = () => {
+        cur.note = document.getElementById(`area-note-${key}`).value;
+        saveModule(key);
+      };
+      document.getElementById(`area-add-${key}`).onclick = () => {
+        const inp = document.getElementById(`area-inp-${key}`);
+        const titleVal = (inp?.value || "").trim();
+        if (!titleVal) return;
+        cur.items.unshift({ id: Date.now(), title: titleVal, done: false });
+        saveModule(key);
+        renderSimpleAreaTab(root, key, title);
+      };
+      root.querySelectorAll("[data-aid]").forEach(cb => cb.onchange = () => {
+        const item = cur.items.find(x => x.id === Number(cb.dataset.aid));
+        if (item) { item.done = cb.checked; saveModule(key); }
+      });
+      root.querySelectorAll("[data-adel]").forEach(btn => btn.onclick = () => {
+        cur.items = cur.items.filter(x => x.id !== Number(btn.dataset.adel));
+        saveModule(key);
+        renderSimpleAreaTab(root, key, title);
       });
     }
 
