@@ -1532,6 +1532,9 @@
 
     function setStatus(msg) { document.getElementById("storage-status").textContent = msg; }
     async function saveModule(key) {
+      if (key === "todo" && state.todo && state.todo.date && typeof snapshotCurrentTodoDay === "function") {
+        snapshotCurrentTodoDay(state.todo, state.todo.date);
+      }
       await StorageAdapter.set(key, state[key]);
       setStatus(`Saved ${key} to IndexedDB (${new Date().toLocaleTimeString("en-US")}).`);
     }
@@ -2461,20 +2464,79 @@ function linkedGoalsHtml(areaName) {
       setInterval(syncTodayIfChanged, 60 * 1000);
     }
 
+    function ensureTodoDayRecord(t, dateKey) {
+      if (!t.byDate || typeof t.byDate !== "object") t.byDate = {};
+      if (!t.byDate[dateKey] || typeof t.byDate[dateKey] !== "object") {
+        t.byDate[dateKey] = {
+          pomoDone: 0,
+          pomoStats: { focusMinutes: 0, focusSessions: 0, restMinutes: 0, restSessions: 0 },
+          pomoActiveTag: "",
+          waterGlasses: 0,
+          waterLiters: 0,
+          waterGoalLiters: Number(t.waterGoalLiters) > 0 ? Number(t.waterGoalLiters) : 2.0
+        };
+      }
+      const rec = t.byDate[dateKey];
+      if (typeof rec.pomoDone !== "number") rec.pomoDone = 0;
+      if (!rec.pomoStats || typeof rec.pomoStats !== "object") {
+        rec.pomoStats = { focusMinutes: rec.pomoDone * 25, focusSessions: rec.pomoDone, restMinutes: 0, restSessions: 0 };
+      }
+      if (typeof rec.pomoActiveTag !== "string") rec.pomoActiveTag = "";
+      if (typeof rec.waterGlasses !== "number") rec.waterGlasses = 0;
+      if (typeof rec.waterLiters !== "number") rec.waterLiters = 0;
+      if (typeof rec.waterGoalLiters !== "number" || rec.waterGoalLiters <= 0) {
+        rec.waterGoalLiters = Number(t.waterGoalLiters) > 0 ? Number(t.waterGoalLiters) : 2.0;
+      }
+      return rec;
+    }
+
+    function snapshotCurrentTodoDay(t, dateKey) {
+      const rec = ensureTodoDayRecord(t, dateKey);
+      rec.pomoDone = Number(t.pomoDone || 0);
+      rec.pomoStats = structuredClone(t.pomoStats || { focusMinutes: 0, focusSessions: 0, restMinutes: 0, restSessions: 0 });
+      rec.pomoActiveTag = t.pomoActiveTag || "";
+      rec.waterGlasses = Number(t.waterGlasses || 0);
+      rec.waterLiters = Number(t.waterLiters || 0);
+      rec.waterGoalLiters = Number(t.waterGoalLiters) > 0 ? Number(t.waterGoalLiters) : 2.0;
+    }
+
+    function applyTodoDayRecord(t, dateKey) {
+      const rec = ensureTodoDayRecord(t, dateKey);
+      t.pomoDone = rec.pomoDone;
+      t.pomoStats = structuredClone(rec.pomoStats);
+      t.pomoActiveTag = rec.pomoActiveTag || "";
+      t.waterGlasses = rec.waterGlasses;
+      t.waterLiters = rec.waterLiters;
+      t.waterGoalLiters = rec.waterGoalLiters;
+    }
+
     function renderTodo(root) {
       startDailyPlannerDateWatcher();
       const t = state.todo;
       const todayStr = getLocalDateStr();
       t.tasks = Array.isArray(t.tasks) ? t.tasks : [];
-      if (t.date !== todayStr && dpLastSystemDate === todayStr) {
-        t.date = todayStr;
-      }
+      t.pomoTags = Array.isArray(t.pomoTags) ? t.pomoTags : [];
       if (!t.date) t.date = todayStr;
+      if (!t.byDate || typeof t.byDate !== "object") {
+        t.byDate = {};
+        t.byDate[t.date] = {
+          pomoDone: Number(t.pomoDone || 0),
+          pomoStats: structuredClone(t.pomoStats || {
+            focusMinutes: (t.pomoDone || 0) * 25,
+            focusSessions: t.pomoDone || 0,
+            restMinutes: 0,
+            restSessions: 0
+          }),
+          pomoActiveTag: "",
+          waterGlasses: Number(t.waterGlasses || 0),
+          waterLiters: Number(t.waterLiters || 0),
+          waterGoalLiters: Number(t.waterGoalLiters) > 0 ? Number(t.waterGoalLiters) : 2.0
+        };
+      }
+      applyTodoDayRecord(t, t.date);
+
       if (typeof t.productivity !== "number") t.productivity = 7;
       if (typeof t.mood !== "number") t.mood = 7;
-      if (typeof t.waterGlasses !== "number") t.waterGlasses = 0;
-      if (typeof t.waterLiters !== "number") t.waterLiters = 0;
-      if (typeof t.pomoDone !== "number") t.pomoDone = 0;
       if (typeof t.quote !== "string") t.quote = "";
 
       const doneCount = t.tasks.filter(x => x.done).length;
@@ -2836,8 +2898,13 @@ function linkedGoalsHtml(areaName) {
      const dpDateEl = document.getElementById("dp-date");
       dpDateEl.value = t.date || todayStr;
       dpDateEl.onchange = e => {
+        const prevDate = t.date || todayStr;
         const picked = e.target.value || getLocalDateStr();
+        if (picked === prevDate) return;
+        snapshotCurrentTodoDay(t, prevDate);
         t.date = picked;
+        applyTodoDayRecord(t, picked);
+        t.pomoActiveTag = "";
         dpLastSystemDate = picked;
         saveModule("todo");
         renderTodo(root);
