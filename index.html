@@ -4269,9 +4269,9 @@ function linkedGoalsHtml(areaName) {
               </button>
               ${r.newTagPopOpen ? `
                 <div class="reading-tag-pop" id="new-book-tag-pop">
-                  <div class="row" style="gap:6px; flex-nowrap;">
-                    <input type="text" id="new-book-tag-input" placeholder="Type tag..." value="${r.newBookTag || ""}" style="padding:6px 9px; font-size:12px;" />
-                    <button type="button" class="btn primary small" id="new-book-tag-confirm" title="Confirm tag" aria-label="Confirm tag" style="padding:6px 9px;">✓</button>
+                  <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center;">
+                    <input type="text" id="new-book-tag-input" placeholder="Type tag..." value="${r.newBookTag || ""}" style="flex:1; min-width:0; padding:6px 9px; font-size:12px;" />
+                    <button type="button" class="btn primary small" id="new-book-tag-confirm" title="Confirm tag" aria-label="Confirm tag" style="flex-shrink:0; padding:6px 9px;">✓</button>
                   </div>
                   ${(r.tags || []).length ? `
                     <div class="reading-tag-list">
