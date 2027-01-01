@@ -2868,15 +2868,29 @@ function linkedGoalsHtml(areaName) {
             <input id="y-goal-input" placeholder="Add a goal for ${displayLabel} (${y.activeYear})..." style="flex:1; min-width:0;" />
             <button type="button" class="btn primary" id="y-goal-add" title="Add goal" aria-label="Add goal" style="width:38px; height:38px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:18px; line-height:1; flex-shrink:0;">+</button>
           </div>
-          ${areaGoals.map(g => `
-            <div class="list-item" style="align-items:center;">
-              <label class="row" style="flex:1; min-width:0; gap:8px; align-items:center;">
-                <input type="checkbox" ${g.done ? "checked" : ""} data-ygid="${g.id}" style="width:auto; flex-shrink:0;" />
-                <span data-ygedit="${g.id}" title="Click to edit" style="font-size:12px; line-height:1.4; cursor:pointer; text-decoration:${g.done ? "line-through" : "none"}; opacity:${g.done ? 0.65 : 1}; flex:1; min-width:0;">${g.title}</span>
-              </label>
-              <button class="btn small danger" data-ygdel="${g.id}">Delete</button>
-            </div>
-          `).join("") || `<p class="muted">No goals in ${displayLabel} for ${y.activeYear} yet.</p>`}
+          ${areaGoals.map(g => {
+            const doneStamp = g.done && g.completedAt ? (() => {
+              const d = new Date(g.completedAt);
+              if (!Number.isNaN(d.getTime())) {
+                const dd = String(d.getDate()).padStart(2, "0");
+                const mm = String(d.getMonth() + 1).padStart(2, "0");
+                const yyyy = d.getFullYear();
+                return ` <span class="muted" style="font-size:11px;">(completed on ${dd}/${mm}/${yyyy})</span>`;
+              }
+              return ` <span class="muted" style="font-size:11px;">(completed on ${String(g.completedAt)})</span>`;
+            })() : "";
+            return `
+              <div class="list-item" style="align-items:center;">
+                <label class="row" style="flex:1; min-width:0; gap:8px; align-items:center;">
+                  <input type="checkbox" ${g.done ? "checked" : ""} data-ygid="${g.id}" style="width:auto; flex-shrink:0;" />
+                  <span style="font-size:12px; line-height:1.4; text-decoration:${g.done ? "line-through" : "none"}; opacity:${g.done ? 0.65 : 1}; flex:1; min-width:0;">${g.title}${doneStamp}</span>
+                </label>
+                <button type="button" class="btn small" data-ygmodal="${g.id}" title="Edit goal" aria-label="Edit goal" style="width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+              </div>
+            `;
+          }).join("") || `<p class="muted">No goals in ${displayLabel} for ${y.activeYear} yet.</p>`}
         </div>
       `;
       const refreshRadar = () => {
@@ -3389,6 +3403,11 @@ function linkedGoalsHtml(areaName) {
         const item = yrData.goals.find(x => x.id === Number(cb.dataset.ygid));
         if (item) {
           item.done = cb.checked;
+          if (cb.checked) {
+            if (!item.completedAt) item.completedAt = new Date().toISOString();
+          } else {
+            item.completedAt = "";
+          }
           saveModule("yearly");
           renderYearly(root);
         }
@@ -3437,10 +3456,98 @@ function linkedGoalsHtml(areaName) {
         };
       });
 
-      root.querySelectorAll("[data-ygdel]").forEach(btn => btn.onclick = () => {
-        yrData.goals = yrData.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
-        saveModule("yearly");
-        renderYearly(root);
+      const toLocalInputVal = iso => {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso).slice(0, 16);
+        const pad = n => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+      const trashSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+
+      root.querySelectorAll("[data-ygmodal]").forEach(btn => btn.onclick = () => {
+        const goalId = Number(btn.dataset.ygmodal);
+        const item = yrData.goals.find(x => x.id === goalId);
+        if (!item) return;
+
+        document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
+        const backdrop = document.createElement("div");
+        backdrop.className = "dp-modal-backdrop";
+        backdrop.innerHTML = `
+          <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(500px,100%);">
+            <div class="row" style="justify-content:space-between; align-items:center;">
+              <strong>Edit Goal</strong>
+              <button type="button" class="btn small" id="yg-pop-close">✕</button>
+            </div>
+            <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+              Goal
+              <input type="text" id="yg-pop-title" value="${String(item.title || "").replace(/"/g, "&quot;")}" />
+            </label>
+            <div class="grid-2" style="gap:8px;">
+              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                Goal time
+                <input type="date" id="yg-pop-goal-time" value="${item.goalTime || ""}" />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                Completed time
+                <input type="datetime-local" id="yg-pop-done-time" value="${toLocalInputVal(item.completedAt)}" />
+              </label>
+            </div>
+            <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+              Location completed
+              <input type="text" id="yg-pop-loc" value="${String(item.completedLocation || "").replace(/"/g, "&quot;")}" placeholder="e.g. Home, Library, Cafe..." />
+            </label>
+            <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+              Note
+              <textarea id="yg-pop-note" style="min-height:76px;" placeholder="Notes...">${String(item.note || "").replace(/</g, "&lt;")}</textarea>
+            </label>
+            <div class="row" style="justify-content:flex-end; gap:8px; margin-top:4px;">
+              <button type="button" class="btn small danger" id="yg-pop-del" title="Delete goal" aria-label="Delete goal" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;">${trashSvg}</button>
+              <button type="button" class="btn primary small" id="yg-pop-save">Save</button>
+            </div>
+          </div>
+        `;
+
+        let closed = false;
+        const closePop = () => {
+          if (closed) return;
+          closed = true;
+          document.removeEventListener("keydown", onEsc);
+          backdrop.remove();
+        };
+        const commitPop = () => {
+          if (closed) return;
+          const nextTitle = (backdrop.querySelector("#yg-pop-title")?.value || "").trim();
+          if (nextTitle) item.title = nextTitle;
+          item.goalTime = backdrop.querySelector("#yg-pop-goal-time")?.value || "";
+          const doneRaw = backdrop.querySelector("#yg-pop-done-time")?.value || "";
+          if (doneRaw) {
+            item.completedAt = new Date(doneRaw).toISOString();
+            item.done = true;
+          } else {
+            item.completedAt = "";
+          }
+          item.completedLocation = (backdrop.querySelector("#yg-pop-loc")?.value || "").trim();
+          item.note = (backdrop.querySelector("#yg-pop-note")?.value || "").trim();
+          saveModule("yearly");
+          closePop();
+          renderYearly(root);
+        };
+        const onEsc = ev => { if (ev.key === "Escape") commitPop(); };
+
+        backdrop.addEventListener("click", ev => { if (ev.target === backdrop) commitPop(); });
+        document.body.appendChild(backdrop);
+        document.addEventListener("keydown", onEsc);
+
+        backdrop.querySelector("#yg-pop-close").onclick = commitPop;
+        backdrop.querySelector("#yg-pop-save").onclick = commitPop;
+        backdrop.querySelector("#yg-pop-del").onclick = () => {
+          yrData.goals = yrData.goals.filter(x => x.id !== goalId);
+          saveModule("yearly");
+          closePop();
+          renderYearly(root);
+        };
+        backdrop.querySelector("#yg-pop-title")?.focus();
       });
     }
 
