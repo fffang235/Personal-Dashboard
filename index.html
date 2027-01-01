@@ -4546,12 +4546,29 @@ function linkedGoalsHtml(areaName) {
       const p = state.physical;
       const t = state.todo || (state.todo = { date: getLocalDateStr(), tasks: [] });
       const todayStr = getLocalDateStr();
-      const dateKey = t.date || todayStr;
-      const dayRec = ensureTodoDayRecord(t, dateKey);
-      applyTodoDayRecord(t, dateKey);
 
-      const goalLiters = Number(t.waterGoalLiters) > 0 ? Number(t.waterGoalLiters) : 2.0;
-      const waterLiters = Number(t.waterLiters || 0);
+      if (!p.byDate || typeof p.byDate !== "object") p.byDate = {};
+      if (!p.activeDate) p.activeDate = todayStr;
+      const activeDate = p.activeDate;
+
+      if (!p.byDate[activeDate] || typeof p.byDate[activeDate] !== "object") {
+        const isToday = activeDate === todayStr;
+        p.byDate[activeDate] = {
+          sleepHours: isToday ? Number(p.sleepHours ?? 7.5) : 7.5,
+          meals: isToday && Array.isArray(p.meals) ? structuredClone(p.meals) : []
+        };
+      }
+      const pDay = p.byDate[activeDate];
+      if (!Array.isArray(pDay.meals)) pDay.meals = [];
+      if (typeof pDay.sleepHours !== "number") pDay.sleepHours = 7.5;
+      if (activeDate === todayStr) {
+        p.sleepHours = pDay.sleepHours;
+        p.meals = pDay.meals;
+      }
+
+      const dayRec = ensureTodoDayRecord(t, activeDate);
+      const goalLiters = Number(dayRec.waterGoalLiters) > 0 ? Number(dayRec.waterGoalLiters) : (Number(t.waterGoalLiters) > 0 ? Number(t.waterGoalLiters) : 2.0);
+      const waterLiters = Number(dayRec.waterLiters || 0);
       const waterPct = Math.min(100, Math.round((waterLiters / goalLiters) * 100));
       const goalOpen = Boolean(p.waterGoalOpen);
       const totalCups = Math.max(1, Math.ceil(goalLiters / 0.25));
@@ -4592,8 +4609,11 @@ function linkedGoalsHtml(areaName) {
       const list = p.category === "All" ? p.exercises : p.exercises.filter(x => x.category === p.category);
       root.innerHTML = `
         <div class="card">
-          <h2>Physical Health</h2>
-          <div class="grid-2" style="grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); margin-bottom:12px; align-items:stretch;">
+          <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="margin:0;">Physical Health</h2>
+            <input type="date" id="ph-date-picker" value="${activeDate}" style="width:auto; padding:6px 10px; font-size:12.5px;" />
+          </div>
+          <div class="grid-2" style="grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); margin-bottom:4px; align-items:stretch;">
             <div style="display:flex; flex-direction:column; gap:12px;">
               <div class="card" style="background:rgba(255,255,255,0.65); margin:0; padding:14px;">
                 <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -4633,15 +4653,15 @@ function linkedGoalsHtml(areaName) {
                 </div>
               </div>
 
-             <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+              <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
                 <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
                   <h3 style="margin:0;">Sleep</h3>
-                  <span id="p-sleep-emoji" style="font-size:24px; line-height:1;">${getSleepEmoji(p.sleepHours)}</span>
+                  <span id="p-sleep-emoji" style="font-size:24px; line-height:1;">${getSleepEmoji(pDay.sleepHours)}</span>
                 </div>
-                <div style="font-size:22px; font-weight:700; margin-bottom:6px;" id="p-sleep-val">${p.sleepHours} hrs</div>
+                <div style="font-size:22px; font-weight:700; margin-bottom:6px;" id="p-sleep-val">${pDay.sleepHours} hrs</div>
                 <div style="display:grid; grid-template-columns:minmax(0, 1fr) 54px; gap:10px; align-items:center;">
-                  <input type="range" class="yearly-range" min="0" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep" />
-                  <input type="number" min="0" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep-num" style="width:54px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
+                  <input type="range" class="yearly-range" min="0" max="12" step="0.5" value="${pDay.sleepHours}" id="p-sleep" />
+                  <input type="number" min="0" max="12" step="0.5" value="${pDay.sleepHours}" id="p-sleep-num" style="width:54px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
                 </div>
               </div>
             </div>
@@ -4653,9 +4673,9 @@ function linkedGoalsHtml(areaName) {
               </div>
               <div id="ph-food-list" style="display:flex; flex-direction:column; gap:2px;">
                 ${(() => {
-                  const meals = Array.isArray(p.meals) ? p.meals : [];
+                  const meals = pDay.meals;
                   if (!meals.length) {
-                    return `<p class="muted" style="margin:0;">No meals logged yet. Click + to add.</p>`;
+                    return `<p class="muted" style="margin:0;">No meals logged for ${activeDate}. Click + to add.</p>`;
                   }
                   const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
                   const hasVal = v => v !== "" && v !== null && v !== undefined && !Number.isNaN(Number(v));
@@ -4702,8 +4722,8 @@ function linkedGoalsHtml(areaName) {
               </div>
             </div>
           </div>
-          <button class="btn primary" id="p-save-vitals">Save Sleep & Food</button>
         </div>
+      `;
 
         <div class="card">
           <h3>Exercises</h3>
