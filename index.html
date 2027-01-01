@@ -4331,7 +4331,7 @@ function linkedGoalsHtml(areaName) {
         renderReading(root);
       });
 
-      document.getElementById("add-book").onclick = () => {
+      const submitNewBook = () => {
         const title = document.getElementById("book-title").value.trim();
         if (!title) return;
         const priceVal = document.getElementById("book-price").value.trim();
@@ -4366,6 +4366,22 @@ function linkedGoalsHtml(areaName) {
         saveModule("reading");
         renderReading(root);
       };
+
+      document.getElementById("add-book").onclick = submitNewBook;
+
+      const card1 = root.querySelector(".card");
+      if (card1) {
+        card1.addEventListener("keydown", ev => {
+          if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
+          const target = ev.target;
+          if (!target || target.closest(".multi-dd-menu")) return;
+          const tag = (target.tagName || "").toLowerCase();
+          const type = (target.type || "").toLowerCase();
+          if (tag === "button" || type === "date" || type === "checkbox") return;
+          ev.preventDefault();
+          submitNewBook();
+        });
+      }
 
       root.querySelectorAll("[data-btoggle]").forEach(btn => btn.onclick = () => {
         const id = Number(btn.dataset.btoggle);
