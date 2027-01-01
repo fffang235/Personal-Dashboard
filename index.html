@@ -3171,7 +3171,11 @@ function linkedGoalsHtml(areaName) {
       };
       root.querySelectorAll("[data-ygid]").forEach(cb => cb.onchange = () => {
         const item = yrData.goals.find(x => x.id === Number(cb.dataset.ygid));
-        if (item) { item.done = cb.checked; saveModule("yearly"); }
+        if (item) {
+          item.done = cb.checked;
+          saveModule("yearly");
+          renderYearly(root);
+        }
       });
       root.querySelectorAll("[data-ygedit]").forEach(span => {
         span.onclick = e => {
