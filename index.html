@@ -6045,6 +6045,109 @@ const renameSharedTag = (oldTag, newTag) => {
           renderView();
         };
       }
+
+      if (!window.__globalAutosaveBound) {
+        window.__globalAutosaveBound = true;
+        const saveCurrentTabState = () => {
+          const map = {
+            todo: "todo",
+            yearly: "yearly",
+            physical: "physical",
+            mental: "mental",
+            career: "career",
+            finance: "finance",
+            relationships: "relationships",
+            development: "development",
+            experiences: "experiences",
+            reading: "reading",
+            spiritual: "spiritual",
+            education: "education",
+            languages: "languages",
+            traveling: "traveling",
+            others: "others",
+            diary: "diary"
+          };
+          const key = map[activeTab];
+          if (!key) return;
+
+          if (key === "physical" && state.physical) {
+            const food = document.getElementById("p-food");
+            if (food) state.physical.foodLog = food.value;
+          } else if (key === "mental" && state.mental) {
+            const med = document.getElementById("m-med");
+            const th = document.getElementById("m-th");
+            const reason = document.getElementById("m-reason");
+            const journal = document.getElementById("m-journal");
+            if (med) state.mental.meditateMinutes = Number(med.value || 0);
+            if (th) state.mental.therapistNote = th.value.trim();
+            if (reason) state.mental.moodReason = reason.value.trim();
+            if (journal) state.mental.moodJournal = journal.value.trim();
+          } else if (key === "career" && state.career) {
+            const mode = document.getElementById("c-mode");
+            if (mode) state.career.modeNote = mode.value.trim();
+          } else if (key === "finance" && state.finance) {
+            const earned = document.getElementById("f-earned");
+            const target = document.getElementById("f-target");
+            const months = document.getElementById("f-months");
+            const saved = document.getElementById("f-saved");
+            const notes = document.getElementById("f-notes");
+            if (earned) state.finance.earned = Number(earned.value || 0);
+            if (target) state.finance.plannedSavings = Number(target.value || 0);
+            if (months) state.finance.timeframeMonths = Number(months.value || 1);
+            if (saved) state.finance.savedSoFar = Number(saved.value || 0);
+            if (notes) state.finance.notes = notes.value;
+          } else if (key === "relationships" && state.relationships) {
+            const bound = document.getElementById("r-bound");
+            if (bound) state.relationships.boundaries = bound.value;
+          } else if (key === "development" && state.development) {
+            const dev = document.getElementById("d-dev");
+            const keep = document.getElementById("d-keep");
+            const drop = document.getElementById("d-drop");
+            if (dev) state.development.traitsDevelop = dev.value;
+            if (keep) state.development.traitsKeep = keep.value;
+            if (drop) state.development.traitsImproveDrop = drop.value;
+          } else if (key === "spiritual" && state.spiritual) {
+            const natal = document.getElementById("sp-natal");
+            const astro = document.getElementById("sp-astrocarto");
+            const energy = document.getElementById("sp-daily-energy");
+            const bazi = document.getElementById("sp-bazi");
+            const ziwei = document.getElementById("sp-ziwei");
+            const iching = document.getElementById("sp-iching");
+            const num = document.getElementById("sp-num");
+            if (natal) state.spiritual.western.natalChart = natal.value;
+            if (astro) state.spiritual.western.astrocartography = astro.value;
+            if (energy) state.spiritual.western.dailyEnergy = energy.value.trim();
+            if (bazi) state.spiritual.chinese.bazi = bazi.value;
+            if (ziwei) state.spiritual.chinese.ziWei = ziwei.value;
+            if (iching) state.spiritual.chinese.iChing = iching.value.trim();
+            if (num) state.spiritual.numerology = num.value;
+          } else if (["education", "languages", "traveling", "others"].includes(key)) {
+            const noteEl = document.getElementById(`area-note-${key}`);
+            if (noteEl && state[key]) state[key].note = noteEl.value;
+          }
+
+          saveModule(key);
+        };
+
+        document.addEventListener("focusout", ev => {
+          const el = ev.target;
+          if (!(el instanceof Element)) return;
+          if (!el.matches("input, textarea, [contenteditable='true']")) return;
+          if (el.closest(".dp-modal-backdrop, .overview-note-backdrop, .reading-tag-pop")) return;
+          saveCurrentTabState();
+        }, true);
+
+        document.addEventListener("keydown", ev => {
+          if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
+          const el = ev.target;
+          if (!(el instanceof Element)) return;
+          if (!el.matches("input[type='text'], input[type='number'], input[type='date'], input[type='time']")) return;
+          if (el.closest(".dp-modal-backdrop, .overview-note-backdrop, .reading-tag-pop")) return;
+          if (el.id === "book-title" || el.id === "y-goal-input" || el.id === "area-inp-education" || el.id === "area-inp-languages" || el.id === "area-inp-traveling" || el.id === "area-inp-others") return;
+          saveCurrentTabState();
+          el.blur();
+        });
+      }
     }
 
     (async () => {
