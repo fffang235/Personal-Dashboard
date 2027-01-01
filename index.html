@@ -4616,13 +4616,16 @@ function linkedGoalsHtml(areaName) {
                 </div>
               </div>
 
-              <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+             <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
                 <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
                   <h3 style="margin:0;">Sleep</h3>
                   <span id="p-sleep-emoji" style="font-size:24px; line-height:1;">${getSleepEmoji(p.sleepHours)}</span>
                 </div>
-                <div style="font-size:22px; font-weight:700;" id="p-sleep-val">${p.sleepHours} hrs</div>
-                <input type="range" min="0" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep" />
+                <div style="font-size:22px; font-weight:700; margin-bottom:6px;" id="p-sleep-val">${p.sleepHours} hrs</div>
+                <div style="display:grid; grid-template-columns:minmax(0, 1fr) 54px; gap:10px; align-items:center;">
+                  <input type="range" class="yearly-range" min="0" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep" />
+                  <input type="number" min="0" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep-num" style="width:54px; padding:4px 4px; font-size:12px; text-align:center; border-radius:9px;" />
+                </div>
               </div>
             </div>
 
@@ -4702,13 +4705,23 @@ function linkedGoalsHtml(areaName) {
       document.getElementById("ph-water-glass").onclick = () => syncWaterToTodo(0.25, 1);
       document.getElementById("ph-water-bottle").onclick = () => syncWaterToTodo(0.5, 2);
       document.getElementById("ph-water-gym").onclick = () => syncWaterToTodo(1.0, 4);
-      document.getElementById("p-sleep").oninput = e => {
-        p.sleepHours = Number(e.target.value);
+      const updateSleep = rawVal => {
+        const num = Math.max(0, Math.min(12, Number(rawVal)));
+        if (Number.isNaN(num)) return;
+        p.sleepHours = num;
         const valEl = document.getElementById("p-sleep-val");
         const emojiEl = document.getElementById("p-sleep-emoji");
+        const slEl = document.getElementById("p-sleep");
+        const numEl = document.getElementById("p-sleep-num");
         if (valEl) valEl.textContent = `${p.sleepHours} hrs`;
         if (emojiEl) emojiEl.textContent = getSleepEmoji(p.sleepHours);
+        if (slEl && Number(slEl.value) !== num) slEl.value = num;
+        if (numEl && Number(numEl.value) !== num) numEl.value = num;
+        saveModule("physical");
       };
+      document.getElementById("p-sleep").oninput = e => updateSleep(e.target.value);
+      const sleepNumEl = document.getElementById("p-sleep-num");
+      if (sleepNumEl) sleepNumEl.oninput = e => updateSleep(e.target.value);
       document.getElementById("p-save-vitals").onclick = () => { p.foodLog = document.getElementById("p-food").value; saveModule("physical"); };
       root.querySelectorAll("[data-pcat]").forEach(btn => btn.onclick = () => { p.category = btn.dataset.pcat; renderPhysical(root); });
       document.getElementById("add-ex").onclick = async () => {
