@@ -1687,47 +1687,45 @@
           };
 
           const handle = row.querySelector("[data-nhandle]");
-          handle.addEventListener("pointerdown", e => {
-            if (e.pointerType === "mouse" && e.button !== 0) return;
-            e.preventDefault();
-            e.stopPropagation();
-
-            const activePointerId = e.pointerId;
+          const startDrag = (clientY, isTouch, pointerId = null) => {
             const dragRowEl = row;
             dragId = id;
             dragRowEl.classList.add("is-dragging");
 
+            const prevOverflow = listEl.style.overflowY;
             const prevTouchAction = listEl.style.touchAction;
+            listEl.style.overflowY = "hidden";
             listEl.style.touchAction = "none";
 
-            const onMove = ev => {
-              if (ev.pointerId !== activePointerId) return;
-              ev.preventDefault();
-
+            const moveAtY = y => {
               const listRect = listEl.getBoundingClientRect();
-              if (ev.clientY < listRect.top + 28) listEl.scrollTop -= 10;
-              else if (ev.clientY > listRect.bottom - 28) listEl.scrollTop += 10;
+              if (y < listRect.top + 32) listEl.scrollTop -= 12;
+              else if (y > listRect.bottom - 32) listEl.scrollTop += 12;
 
               const others = Array.from(listEl.querySelectorAll(".nav-manage-row")).filter(r => r !== dragRowEl);
               const hit = others.find(r => {
                 const rect = r.getBoundingClientRect();
-                return ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+                return y >= rect.top && y <= rect.bottom;
               });
               if (!hit) return;
 
               const rect = hit.getBoundingClientRect();
-              const after = ev.clientY > rect.top + rect.height / 2;
+              const after = y > rect.top + rect.height / 2;
               const refNode = after ? hit.nextSibling : hit;
               if (refNode !== dragRowEl) {
                 listEl.insertBefore(dragRowEl, refNode);
               }
             };
 
-            const cleanup = ev => {
-              if (ev && ev.pointerId !== undefined && ev.pointerId !== activePointerId) return;
-              window.removeEventListener("pointermove", onMove);
-              window.removeEventListener("pointerup", cleanup);
-              window.removeEventListener("pointercancel", cleanup);
+            const finishDrag = () => {
+              window.removeEventListener("pointermove", onPointerMove);
+              window.removeEventListener("pointerup", onPointerEnd);
+              window.removeEventListener("pointercancel", onPointerEnd);
+              window.removeEventListener("touchmove", onTouchMove);
+              window.removeEventListener("touchend", onTouchEnd);
+              window.removeEventListener("touchcancel", onTouchEnd);
+
+              listEl.style.overflowY = prevOverflow;
               listEl.style.touchAction = prevTouchAction;
               dragRowEl.classList.remove("is-dragging");
               dragId = null;
@@ -1735,9 +1733,49 @@
               drawRows();
             };
 
-            window.addEventListener("pointermove", onMove, { passive: false });
-            window.addEventListener("pointerup", cleanup);
-            window.addEventListener("pointercancel", cleanup);
+            const onPointerMove = ev => {
+              if (pointerId !== null && ev.pointerId !== pointerId) return;
+              ev.preventDefault();
+              moveAtY(ev.clientY);
+            };
+            const onPointerEnd = ev => {
+              if (pointerId !== null && ev.pointerId !== pointerId) return;
+              finishDrag();
+            };
+            const onTouchMove = ev => {
+              const t = ev.touches?.[0];
+              if (!t) return;
+              ev.preventDefault();
+              moveAtY(t.clientY);
+            };
+            const onTouchEnd = () => finishDrag();
+
+            if (isTouch) {
+              window.addEventListener("touchmove", onTouchMove, { passive: false });
+              window.addEventListener("touchend", onTouchEnd, { passive: false });
+              window.addEventListener("touchcancel", onTouchEnd);
+            } else {
+              window.addEventListener("pointermove", onPointerMove, { passive: false });
+              window.addEventListener("pointerup", onPointerEnd);
+              window.addEventListener("pointercancel", onPointerEnd);
+            }
+            moveAtY(clientY);
+          };
+
+          handle.addEventListener("touchstart", e => {
+            const t = e.touches?.[0];
+            if (!t) return;
+            e.preventDefault();
+            e.stopPropagation();
+            startDrag(t.clientY, true);
+          }, { passive: false });
+
+          handle.addEventListener("pointerdown", e => {
+            if (e.pointerType === "touch") return;
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            startDrag(e.clientY, false, e.pointerId);
           });
         });
       };
