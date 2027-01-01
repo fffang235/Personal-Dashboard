@@ -4178,6 +4178,7 @@ function linkedGoalsHtml(areaName) {
       if (!Array.isArray(r.expandedIds)) r.expandedIds = [];
       if (!Array.isArray(r.collapsedIds)) r.collapsedIds = [];
       if (!Array.isArray(r.tags)) r.tags = [];
+      if (!Array.isArray(r.filterTags)) r.filterTags = [];
       if (typeof r.newBookTag !== "string") r.newBookTag = "";
       const tabs = [
         { id: "reading", label: "Reading" },
@@ -4187,13 +4188,48 @@ function linkedGoalsHtml(areaName) {
         { id: "dnf", label: "DNF" }
       ];
       if (!tabs.some(tb => tb.id === r.tab)) r.tab = "reading";
-      const filtered = r.books.filter(b => b.status === r.tab);
+      const getBookTagList = b => {
+        if (Array.isArray(b.tags) && b.tags.length) return b.tags.map(x => String(x).trim()).filter(Boolean);
+        return b.tag ? [String(b.tag).trim()] : [];
+      };
+      const allAvailableTags = Array.from(new Set([
+        ...(r.tags || []),
+        ...r.books.flatMap(getBookTagList)
+      ])).filter(Boolean);
+      const activeFilterTags = (r.filterTags || []).filter(tg => allAvailableTags.includes(tg));
+      const filtered = r.books.filter(b => {
+        if (b.status !== r.tab) return false;
+        if (!activeFilterTags.length) return true;
+        const bTags = getBookTagList(b);
+        return activeFilterTags.some(tg => bTags.includes(tg));
+      });
       
       root.innerHTML = `
         <div class="card" style="position:relative; z-index:100;">
           <h2>Book Tracker</h2>
-          <div class="pill-bar">
+          <div class="pill-bar" style="align-items:center;">
             ${tabs.map(tb => `<button class="pill ${r.tab === tb.id ? "active" : ""}" data-rtab="${tb.id}">${tb.label}</button>`).join("")}
+            <div style="position:relative; display:inline-flex; align-items:center;">
+              <button type="button" class="pill ${activeFilterTags.length ? "active" : ""}" id="reading-filter-tag-btn" title="Filter by tags" aria-label="Filter by tags" style="display:inline-flex; align-items:center; gap:4px;">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                ${activeFilterTags.length ? `<span>${activeFilterTags.length}</span>` : ""}
+              </button>
+              ${r.filterTagPopOpen ? `
+                <div class="reading-tag-pop" id="reading-filter-tag-pop" style="left:0; right:auto; min-width:190px;">
+                  ${allAvailableTags.length ? `
+                    <div style="display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto;">
+                      ${allAvailableTags.map(tg => `
+                        <label style="display:flex; align-items:center; gap:7px; font-size:12px; cursor:pointer; margin:0;">
+                          <input type="checkbox" data-rfiltertag="${tg}" ${activeFilterTags.includes(tg) ? "checked" : ""} style="width:auto; box-shadow:none;" />
+                          <span>${tg}</span>
+                        </label>
+                      `).join("")}
+                    </div>
+                    <button type="button" class="btn small" id="reading-clear-filter-tags" style="align-self:flex-end; padding:3px 8px; font-size:11px;">Clear</button>
+                  ` : `<div class="muted" style="font-size:11.5px;">No tags yet.</div>`}
+                </div>
+              ` : ""}
+            </div>
           </div>
           <div class="grid-4" style="margin-bottom:8px;">
             <input id="book-title" placeholder="Book Title" />
@@ -4409,6 +4445,32 @@ function linkedGoalsHtml(areaName) {
         saveModule("reading");
         renderReading(root);
       });
+
+      const filterTagBtn = document.getElementById("reading-filter-tag-btn");
+      if (filterTagBtn) {
+        filterTagBtn.onclick = e => {
+          e.stopPropagation();
+          r.filterTagPopOpen = !r.filterTagPopOpen;
+          renderReading(root);
+        };
+      }
+      root.querySelectorAll("[data-rfiltertag]").forEach(cb => {
+        cb.onchange = () => {
+          const tg = cb.dataset.rfiltertag || "";
+          const next = new Set(r.filterTags || []);
+          if (cb.checked) next.add(tg);
+          else next.delete(tg);
+          r.filterTags = Array.from(next);
+          renderReading(root);
+        };
+      });
+      const clearFilterBtn = document.getElementById("reading-clear-filter-tags");
+      if (clearFilterBtn) {
+        clearFilterBtn.onclick = () => {
+          r.filterTags = [];
+          renderReading(root);
+        };
+      }
 
       const submitNewBook = () => {
         const title = document.getElementById("book-title").value.trim();
