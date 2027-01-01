@@ -280,6 +280,44 @@
       cursor: pointer;
     }
     .multi-dd-menu input[type="checkbox"] { width: auto; box-shadow: none; }
+    .reading-tag-pop {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 220px;
+      z-index: 140;
+      background: rgba(255, 250, 253, 0.99);
+      border: 1px solid rgba(110, 79, 118, 0.26);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 14px 30px rgba(67, 43, 74, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .reading-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .reading-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      border: 1px solid rgba(124, 99, 130, 0.22);
+      background: rgba(244, 232, 248, 0.72);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .reading-tag-chip.is-active {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      font-weight: 600;
+    }
     
     .pill {
       border: 1px solid rgba(124, 99, 130, 0.2);
@@ -4139,6 +4177,8 @@ function linkedGoalsHtml(areaName) {
       if (!Array.isArray(r.editingIds)) r.editingIds = [];
       if (!Array.isArray(r.expandedIds)) r.expandedIds = [];
       if (!Array.isArray(r.collapsedIds)) r.collapsedIds = [];
+      if (!Array.isArray(r.tags)) r.tags = [];
+      if (typeof r.newBookTag !== "string") r.newBookTag = "";
       const tabs = [
         { id: "reading", label: "Reading" },
         { id: "finished", label: "Finished" },
@@ -4170,7 +4210,7 @@ function linkedGoalsHtml(areaName) {
             <input id="book-vnd" type="text" inputmode="numeric" placeholder="In VND" />
           </div>
 
-          <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto; gap:8px; align-items:center;">
+         <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto auto; gap:8px; align-items:center; position:relative;">
             <select id="book-status-new" title="Status">
               <option value="reading" ${r.tab === "reading" ? "selected" : ""}>Reading</option>
               <option value="finished" ${r.tab === "finished" ? "selected" : ""}>Finished</option>
@@ -4186,6 +4226,27 @@ function linkedGoalsHtml(areaName) {
                 <label><input type="checkbox" id="new-fmt-physical" value="Physical" /> Physical</label>
               </div>
             </details>
+            <div style="position:relative;">
+              <button type="button" class="btn ${r.newBookTag ? "primary" : ""}" id="new-book-tag-btn" title="Tags" aria-label="Tags" style="display:inline-flex; align-items:center; gap:5px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <span>${r.newBookTag || "Tag"}</span>
+              </button>
+              ${r.newTagPopOpen ? `
+                <div class="reading-tag-pop" id="new-book-tag-pop">
+                  <div class="row" style="gap:6px; flex-nowrap;">
+                    <input type="text" id="new-book-tag-input" placeholder="Type tag..." value="${r.newBookTag || ""}" style="padding:6px 9px; font-size:12px;" />
+                    <button type="button" class="btn primary small" id="new-book-tag-confirm" title="Confirm tag" aria-label="Confirm tag" style="padding:6px 9px;">✓</button>
+                  </div>
+                  ${(r.tags || []).length ? `
+                    <div class="reading-tag-list">
+                      ${(r.tags || []).map(tg => `
+                        <button type="button" class="reading-tag-chip ${r.newBookTag === tg ? "is-active" : ""}" data-rtagpick="${tg}">${tg}</button>
+                      `).join("")}
+                    </div>
+                  ` : ""}
+                </div>
+              ` : ""}
+            </div>
             <button class="btn primary" id="add-book">+ Add Book</button>
           </div>
         </div>
@@ -4347,6 +4408,7 @@ function linkedGoalsHtml(areaName) {
           series: document.getElementById("book-series").value.trim(),
           track: document.getElementById("book-track").value.trim().replace(/^#/, ""),
           formats: selectedFormats,
+          tag: r.newBookTag || "",
           status: newStatus,
           purchaseDate: document.getElementById("book-pdate").value,
           whereBought: document.getElementById("book-where").value.trim(),
@@ -4366,6 +4428,46 @@ function linkedGoalsHtml(areaName) {
 
       document.getElementById("add-book").onclick = submitNewBook;
 
+      const tagBtn = document.getElementById("new-book-tag-btn");
+      if (tagBtn) {
+        tagBtn.onclick = e => {
+          e.stopPropagation();
+          r.newTagPopOpen = !r.newTagPopOpen;
+          renderReading(root);
+          const inp = document.getElementById("new-book-tag-input");
+          if (inp) { inp.focus(); inp.select(); }
+        };
+      }
+      const commitNewBookTag = () => {
+        const inp = document.getElementById("new-book-tag-input");
+        const val = (inp ? inp.value : r.newBookTag || "").trim();
+        r.newBookTag = val;
+        if (val && !r.tags.includes(val)) r.tags.unshift(val);
+        r.newTagPopOpen = false;
+        saveModule("reading");
+        renderReading(root);
+      };
+      const tagConfirm = document.getElementById("new-book-tag-confirm");
+      if (tagConfirm) tagConfirm.onclick = commitNewBookTag;
+      const tagInp = document.getElementById("new-book-tag-input");
+      if (tagInp) {
+        tagInp.onkeydown = ev => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            commitNewBookTag();
+          }
+        };
+      }
+      root.querySelectorAll("[data-rtagpick]").forEach(btn => {
+        btn.onclick = () => {
+          r.newBookTag = btn.dataset.rtagpick || "";
+          r.newTagPopOpen = false;
+          saveModule("reading");
+          renderReading(root);
+        };
+      });
+      
       const card1 = root.querySelector(".card");
       if (card1) {
         card1.addEventListener("keydown", ev => {
