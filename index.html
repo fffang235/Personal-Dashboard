@@ -4768,6 +4768,11 @@ function linkedGoalsHtml(areaName) {
         const clickedNewTag = Boolean(target.closest("#new-book-tag-btn, #new-book-tag-pop"));
         const clickedBookTag = Boolean(target.closest("[data-btagbtn], [data-btagpop]"));
         const clickedFilterTag = Boolean(target.closest("#reading-filter-tag-btn, #reading-filter-tag-pop"));
+        const clickedFormatDd = target.closest("details.multi-dd");
+
+        document.querySelectorAll("#view-root details.multi-dd[open]").forEach(dd => {
+          if (dd !== clickedFormatDd) dd.removeAttribute("open");
+        });
 
         let changed = false;
         if (!clickedNewTag && r.newTagPopOpen) {
