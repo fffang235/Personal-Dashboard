@@ -4516,6 +4516,8 @@ function linkedGoalsHtml(areaName) {
         tagBtn.onclick = e => {
           e.stopPropagation();
           r.newTagPopOpen = !r.newTagPopOpen;
+          if (r.newTagPopOpen) r.editingTagSource = r.newBookTag || "";
+          else r.editingTagSource = "";
           renderReading(root);
           const inp = document.getElementById("new-book-tag-input");
           if (inp) { inp.focus(); inp.select(); }
@@ -4524,8 +4526,26 @@ function linkedGoalsHtml(areaName) {
       const commitNewBookTag = () => {
         const inp = document.getElementById("new-book-tag-input");
         const val = (inp ? inp.value : r.newBookTag || "").trim();
+        const oldVal = (r.editingTagSource || "").trim();
+
+        if (oldVal && val && oldVal !== val) {
+          r.tags = (r.tags || []).map(tg => (tg === oldVal ? val : tg));
+          r.tags = Array.from(new Set(r.tags));
+          r.books.forEach(b => {
+            if (b.tag === oldVal) b.tag = val;
+            if (Array.isArray(b.tags)) {
+              b.tags = Array.from(new Set(b.tags.map(tg => (tg === oldVal ? val : tg))));
+            }
+          });
+          if (Array.isArray(r.filterTags)) {
+            r.filterTags = Array.from(new Set(r.filterTags.map(tg => (tg === oldVal ? val : tg))));
+          }
+        } else if (val && !r.tags.includes(val)) {
+          r.tags.unshift(val);
+        }
+
         r.newBookTag = val;
-        if (val && !r.tags.includes(val)) r.tags.unshift(val);
+        r.editingTagSource = "";
         r.newTagPopOpen = false;
         saveModule("reading");
         renderReading(root);
@@ -4543,11 +4563,15 @@ function linkedGoalsHtml(areaName) {
         };
       }
       root.querySelectorAll("[data-rtagpick]").forEach(btn => {
-        btn.onclick = () => {
-          r.newBookTag = btn.dataset.rtagpick || "";
-          r.newTagPopOpen = false;
+        btn.onclick = e => {
+          e.stopPropagation();
+          const picked = btn.dataset.rtagpick || "";
+          r.newBookTag = picked;
+          r.editingTagSource = picked;
           saveModule("reading");
           renderReading(root);
+          const inp = document.getElementById("new-book-tag-input");
+          if (inp) { inp.focus(); inp.select(); }
         };
       });
       
