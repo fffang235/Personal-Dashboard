@@ -4300,8 +4300,9 @@ function linkedGoalsHtml(areaName) {
             const showDetails = isExpanded || isEditing;
             const dis = isEditing ? "" : "disabled";
 
+            const isTagPopOpen = r.openTagBookId === b.id;
             return `
-              <div class="card card-inner" style="margin-bottom:12px;">
+              <div class="card card-inner" style="margin-bottom:12px; position:relative; z-index:${isTagPopOpen ? "220" : "1"};">
                 <div class="row" style="justify-content:space-between; align-items:flex-start; margin-bottom:${showDetails ? "10px" : "0"};">
                   <div style="flex:1; min-width:220px;">
                     ${isEditing ? `
@@ -4326,8 +4327,8 @@ function linkedGoalsHtml(areaName) {
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                           ${b.tag ? `<span style="font-size:11px; max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${b.tag}</span>` : ""}
                         </button>
-                        ${r.openTagBookId === b.id ? `
-                          <div class="reading-tag-pop" data-btagpop="${b.id}">
+                        ${isTagPopOpen ? `
+                          <div class="reading-tag-pop" data-btagpop="${b.id}" style="z-index:300;">
                             <div class="row" style="gap:6px; flex-wrap:nowrap;">
                               <input type="text" data-btaginp="${b.id}" value="${b.tag || ""}" placeholder="Type tag..." style="padding:6px 9px; font-size:12px;" />
                               <button type="button" class="btn primary small" data-btagok="${b.id}" title="Confirm tag" aria-label="Confirm tag" style="padding:6px 9px;">✓</button>
