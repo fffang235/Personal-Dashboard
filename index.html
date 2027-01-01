@@ -3093,6 +3093,12 @@ function linkedGoalsHtml(areaName) {
                     }).join("")}
                   </select>
                 </label>
+                <div id="y-other-area-wrap" style="display:none; flex-direction:column; gap:5px;">
+                  <label class="muted" style="display:flex; flex-direction:column; gap:5px; font-size:12px;">
+                    Other Big Goal
+                    <input type="text" id="y-other-area-input" placeholder="please enter your other big goal for ${y.activeYear}" />
+                  </label>
+                </div>
                 <label class="muted" style="display:flex; flex-direction:column; gap:5px; font-size:12px;">
                   Small Goals
                   <input type="text" id="y-area-first-goal" placeholder="Break it down into smaller, specific steps..." />
@@ -3104,22 +3110,39 @@ function linkedGoalsHtml(areaName) {
             </div>
           `;
 
+          const nameSel = backdrop.querySelector("#y-area-name-input");
+          const otherWrap = backdrop.querySelector("#y-other-area-wrap");
+          const otherInp = backdrop.querySelector("#y-other-area-input");
+          const goalInp = backdrop.querySelector("#y-area-first-goal");
+          const modalCard = backdrop.querySelector(".dp-modal-card");
+
+          let savedOnce = false;
           const closeModal = () => {
             document.removeEventListener("keydown", onEsc);
             backdrop.remove();
           };
           const onEsc = ev => { if (ev.key === "Escape") closeModal(); };
-          backdrop.addEventListener("click", ev => { if (ev.target === backdrop) closeModal(); });
-          document.body.appendChild(backdrop);
-          document.addEventListener("keydown", onEsc);
 
-          const nameInp = backdrop.querySelector("#y-area-name-input");
-          const goalInp = backdrop.querySelector("#y-area-first-goal");
-          if (goalInp) goalInp.focus();
+          const syncOtherField = () => {
+            const isOthers = (nameSel?.value || "").toLowerCase() === "others";
+            if (otherWrap) otherWrap.style.display = isOthers ? "flex" : "none";
+            if (isOthers && otherInp) otherInp.focus();
+          };
+          if (nameSel) nameSel.onchange = syncOtherField;
+          syncOtherField();
 
-          const commitNewArea = () => {
-            const cleanName = (nameInp?.value || "").trim();
-            if (!cleanName) return;
+          const commitNewArea = ({ closeAfter = true } = {}) => {
+            const picked = (nameSel?.value || "").trim();
+            const isOthers = picked.toLowerCase() === "others";
+            const otherVal = (otherInp?.value || "").trim();
+            const cleanName = isOthers ? otherVal : picked;
+            const firstGoal = (goalInp?.value || "").trim();
+
+            if (!cleanName) {
+              if (closeAfter) closeModal();
+              return;
+            }
+
             const exists = y.areas.some(a => a.toLowerCase() === cleanName.toLowerCase());
             const targetArea = exists
               ? y.areas.find(a => a.toLowerCase() === cleanName.toLowerCase())
@@ -3127,6 +3150,9 @@ function linkedGoalsHtml(areaName) {
 
             if (!exists) {
               y.areas.push(targetArea);
+              if (Array.isArray(y.areaOrder) && !y.areaOrder.includes(targetArea)) {
+                y.areaOrder.push(targetArea);
+              }
               Object.values(y.years || {}).forEach(yrObj => {
                 if (!Array.isArray(yrObj.scores)) yrObj.scores = [];
                 yrObj.scores.push(5);
@@ -3140,23 +3166,45 @@ function linkedGoalsHtml(areaName) {
               }
             }
 
-            const firstGoal = (goalInp?.value || "").trim();
-            if (firstGoal) {
+            if (firstGoal && !savedOnce) {
               yrData.goals.unshift({ id: Date.now(), area: targetArea, title: firstGoal, done: false });
             }
 
             y.activeAreaTab = targetArea;
+            savedOnce = true;
             saveModule("yearly");
-            closeModal();
-            renderYearly(root);
+            if (closeAfter) {
+              closeModal();
+              renderYearly(root);
+            }
           };
 
+          backdrop.addEventListener("click", ev => {
+            if (ev.target === backdrop) commitNewArea({ closeAfter: true });
+          });
+          if (modalCard) {
+            modalCard.addEventListener("mouseleave", () => {
+              if ((nameSel?.value || "").toLowerCase() === "others" && (otherInp?.value || "").trim()) {
+                commitNewArea({ closeAfter: true });
+              }
+            });
+          }
+          if (otherInp) {
+            otherInp.addEventListener("blur", () => {
+              if (otherInp.value.trim()) commitNewArea({ closeAfter: false });
+            });
+          }
+
+          document.body.appendChild(backdrop);
+          document.addEventListener("keydown", onEsc);
+          if (goalInp && (nameSel?.value || "").toLowerCase() !== "others") goalInp.focus();
+
           backdrop.querySelector("#y-area-close").onclick = closeModal;
-          backdrop.querySelector("#y-area-save").onclick = commitNewArea;
+          backdrop.querySelector("#y-area-save").onclick = () => commitNewArea({ closeAfter: true });
           backdrop.addEventListener("keydown", ev => {
             if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
               ev.preventDefault();
-              commitNewArea();
+              commitNewArea({ closeAfter: true });
             }
           });
         };
