@@ -752,6 +752,30 @@
       gap: 4px;
       flex-shrink: 0;
     }
+    .dp-pomo-adj-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+    }
+    .dp-pomo-adj-btn {
+      flex: 1;
+      text-align: center;
+      padding: 3px 0;
+      border-radius: 7px;
+      border: 1px solid rgba(124, 99, 130, 0.18);
+      background: rgba(255, 250, 253, 0.84);
+      color: var(--text-muted);
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.15;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dp-pomo-adj-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 250, 253, 0.98);
+    }
     .dp-pomo-side-btn {
       display: inline-flex;
       align-items: center;
@@ -2490,6 +2514,10 @@ function linkedGoalsHtml(areaName) {
                   <div class="dp-pomo-wrap">
                     <div class="dp-pomo-stage">
                       <div class="dp-pomo-side">
+                        <div class="dp-pomo-adj-row">
+                          <button type="button" class="dp-pomo-adj-btn" id="dp-pomo-minus-5" title="Subtract 5 minutes">-5</button>
+                          <button type="button" class="dp-pomo-adj-btn" id="dp-pomo-plus-5" title="Add 5 minutes">+5</button>
+                        </div>
                         <button type="button" class="dp-pomo-side-btn ${statView === "focus" ? "is-active" : ""}" id="dp-pomo-focus-btn" title="Focus stats">
                           <span>Focus</span>
                         </button>
@@ -3057,6 +3085,17 @@ function linkedGoalsHtml(areaName) {
           renderTodo(root);
         };
       }
+      const adjustFocusMinutes = deltaMin => {
+        const deltaSec = deltaMin * 60;
+        dpMode = "focus";
+        dpSecLeft = Math.max(60, dpSecLeft + deltaSec);
+        dpTotalSec = Math.max(dpSecLeft, (dpTotalSec || 25 * 60) + deltaSec);
+        renderTodo(root);
+      };
+      const minus5Btn = document.getElementById("dp-pomo-minus-5");
+      if (minus5Btn) minus5Btn.onclick = () => adjustFocusMinutes(-5);
+      const plus5Btn = document.getElementById("dp-pomo-plus-5");
+      if (plus5Btn) plus5Btn.onclick = () => adjustFocusMinutes(5);
       const restBtn = document.getElementById("dp-pomo-rest-btn");
       if (restBtn) {
         restBtn.onclick = () => {
