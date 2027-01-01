@@ -4752,14 +4752,24 @@ function linkedGoalsHtml(areaName) {
           `).join("")}
         </div>
       `;
+      const phDatePicker = document.getElementById("ph-date-picker");
+      if (phDatePicker) {
+        phDatePicker.onchange = e => {
+          p.activeDate = e.target.value || todayStr;
+          saveModule("physical");
+          renderPhysical(root);
+        };
+      }
+
       const syncWaterToTodo = (litersDelta, glassesDelta) => {
-        t.waterGlasses = Math.max(0, Number(t.waterGlasses || 0) + glassesDelta);
-        t.waterLiters = Math.max(0, Math.round((Number(t.waterLiters || 0) + litersDelta) * 100) / 100);
-        p.waterGlasses = t.waterGlasses;
-        p.waterLiters = t.waterLiters;
-        snapshotCurrentTodoDay(t, dateKey);
-        dayRec.waterGlasses = t.waterGlasses;
-        dayRec.waterLiters = t.waterLiters;
+        dayRec.waterGlasses = Math.max(0, Number(dayRec.waterGlasses || 0) + glassesDelta);
+        dayRec.waterLiters = Math.max(0, Math.round((Number(dayRec.waterLiters || 0) + litersDelta) * 100) / 100);
+        if (activeDate === todayStr) {
+          t.waterGlasses = dayRec.waterGlasses;
+          t.waterLiters = dayRec.waterLiters;
+          p.waterGlasses = dayRec.waterGlasses;
+          p.waterLiters = dayRec.waterLiters;
+        }
         saveModule("todo");
         saveModule("physical");
         renderPhysical(root);
@@ -4778,10 +4788,9 @@ function linkedGoalsHtml(areaName) {
         const commitGoal = () => {
           const val = Number(document.getElementById("ph-water-goal-input")?.value);
           const nextGoal = val > 0 ? Math.min(10, Math.round(val * 10) / 10) : 2.0;
-          t.waterGoalLiters = nextGoal;
           dayRec.waterGoalLiters = nextGoal;
+          if (activeDate === todayStr) t.waterGoalLiters = nextGoal;
           p.waterGoalOpen = false;
-          snapshotCurrentTodoDay(t, dateKey);
           saveModule("todo");
           renderPhysical(root);
         };
@@ -4796,13 +4805,14 @@ function linkedGoalsHtml(areaName) {
       const updateSleep = rawVal => {
         const num = Math.max(0, Math.min(12, Number(rawVal)));
         if (Number.isNaN(num)) return;
-        p.sleepHours = num;
+        pDay.sleepHours = num;
+        if (activeDate === todayStr) p.sleepHours = num;
         const valEl = document.getElementById("p-sleep-val");
         const emojiEl = document.getElementById("p-sleep-emoji");
         const slEl = document.getElementById("p-sleep");
         const numEl = document.getElementById("p-sleep-num");
-        if (valEl) valEl.textContent = `${p.sleepHours} hrs`;
-        if (emojiEl) emojiEl.textContent = getSleepEmoji(p.sleepHours);
+        if (valEl) valEl.textContent = `${pDay.sleepHours} hrs`;
+        if (emojiEl) emojiEl.textContent = getSleepEmoji(pDay.sleepHours);
         if (slEl && Number(slEl.value) !== num) slEl.value = num;
         if (numEl && Number(numEl.value) !== num) numEl.value = num;
         saveModule("physical");
@@ -4899,7 +4909,7 @@ function linkedGoalsHtml(areaName) {
             if (allowEmptyClose) closeModal();
             return;
           }
-          if (!Array.isArray(p.meals)) p.meals = [];
+          if (!Array.isArray(pDay.meals)) pDay.meals = [];
           const payload = {
             id: isEdit ? existing.id : Date.now(),
             meal,
@@ -4912,12 +4922,13 @@ function linkedGoalsHtml(areaName) {
             addedSugar: numOrBlank("#ph-f-sug")
           };
           if (isEdit) {
-            const idx = p.meals.findIndex(x => x.id === existing.id);
-            if (idx >= 0) p.meals[idx] = { ...p.meals[idx], ...payload };
-            else p.meals.push(payload);
+            const idx = pDay.meals.findIndex(x => x.id === existing.id);
+            if (idx >= 0) pDay.meals[idx] = { ...pDay.meals[idx], ...payload };
+            else pDay.meals.push(payload);
           } else {
-            p.meals.push(payload);
+            pDay.meals.push(payload);
           }
+          if (activeDate === todayStr) p.meals = pDay.meals;
           saveModule("physical");
           if (closeAfter) {
             closeModal();
@@ -4936,7 +4947,8 @@ function linkedGoalsHtml(areaName) {
         const delBtn = backdrop.querySelector("#ph-f-delete");
         if (delBtn) {
           delBtn.onclick = () => {
-            p.meals = (p.meals || []).filter(x => x.id !== existing.id);
+            pDay.meals = (pDay.meals || []).filter(x => x.id !== existing.id);
+            if (activeDate === todayStr) p.meals = pDay.meals;
             saveModule("physical");
             closeModal();
             renderPhysical(root);
@@ -4951,7 +4963,7 @@ function linkedGoalsHtml(areaName) {
       root.querySelectorAll("[data-fedit]").forEach(btn => {
         btn.onclick = () => {
           const id = Number(btn.dataset.fedit);
-          const found = (p.meals || []).find(x => x.id === id);
+          const found = (pDay.meals || []).find(x => x.id === id);
           if (found) openMealModal(found);
         };
       });
