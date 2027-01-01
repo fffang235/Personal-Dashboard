@@ -6785,7 +6785,14 @@ const renameSharedTag = (oldTag, newTag) => {
       `;
       document.getElementById("bk-export").onclick = () => document.getElementById("btn-export").click();
       document.getElementById("bk-import").onclick = () => document.getElementById("btn-import").click();
-      document.getElementById("bk-reset").onclick = () => document.getElementById("btn-reset").click();
+      document.getElementById("bk-reset").onclick = async () => {
+        if (!confirm("Clear all local data in this app? Export JSON first if needed.")) return;
+        await StorageAdapter.clearAll();
+        await loadAllState();
+        setStatus("Cleared local data.");
+        renderNav();
+        renderView();
+      };
     }
 
     function bindBackupActions() {
