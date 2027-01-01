@@ -2564,7 +2564,7 @@ function linkedGoalsHtml(areaName) {
                 <p class="muted" style="margin:0;">Spider web overview & 1–10 self-rating for ${y.activeYear}.</p>
               </div>
               <div class="radar-box" id="yearly-radar-box" style="width:100%; margin-top:10px;">
-                ${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), yrData.scores).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
+                ${radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), y.areas.map((_, i) => Number(yrData.scores?.[i] ?? 5))).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"')}
               </div>
             </div>
 
@@ -2597,7 +2597,10 @@ function linkedGoalsHtml(areaName) {
         </div>
 
         <div class="card">
-          <h3>Area Goals (${y.activeYear})</h3>
+          <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0;">Area Goals (${y.activeYear})</h3>
+            <button type="button" class="btn primary small" id="y-new-area-btn">+ New Goal</button>
+          </div>
           <div class="pill-bar">
             ${y.areas.map((area, i) => `<button class="pill ${activeArea === area ? "active" : ""}" data-yarea="${area}">${i + 1}. ${area}</button>`).join("")}
           </div>
@@ -2680,6 +2683,90 @@ function linkedGoalsHtml(areaName) {
         saveModule("yearly");
         renderYearly(root);
       });
+
+      const newAreaBtn = document.getElementById("y-new-area-btn");
+      if (newAreaBtn) {
+        newAreaBtn.onclick = () => {
+          document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
+          const backdrop = document.createElement("div");
+          backdrop.className = "dp-modal-backdrop";
+          backdrop.innerHTML = `
+            <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(460px,100%);">
+              <div class="row" style="justify-content:space-between; align-items:center;">
+                <strong>New Yearly Goal Area</strong>
+                <button type="button" class="btn small" id="y-area-close">✕</button>
+              </div>
+              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                Goal / Area Name
+                <input type="text" id="y-area-name-input" placeholder="e.g. Side Project, Reading, Health..." />
+              </label>
+              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                First Goal (optional)
+                <input type="text" id="y-area-first-goal" placeholder="Add an initial goal item..." />
+              </label>
+              <div class="row" style="justify-content:flex-end; gap:8px; margin-top:4px;">
+                <button type="button" class="btn primary small" id="y-area-save">Add</button>
+              </div>
+            </div>
+          `;
+
+          const closeModal = () => {
+            document.removeEventListener("keydown", onEsc);
+            backdrop.remove();
+          };
+          const onEsc = ev => { if (ev.key === "Escape") closeModal(); };
+          backdrop.addEventListener("click", ev => { if (ev.target === backdrop) closeModal(); });
+          document.body.appendChild(backdrop);
+          document.addEventListener("keydown", onEsc);
+
+          const nameInp = backdrop.querySelector("#y-area-name-input");
+          const goalInp = backdrop.querySelector("#y-area-first-goal");
+          if (nameInp) nameInp.focus();
+
+          const commitNewArea = () => {
+            const cleanName = (nameInp?.value || "").trim();
+            if (!cleanName) return;
+            const exists = y.areas.some(a => a.toLowerCase() === cleanName.toLowerCase());
+            const targetArea = exists
+              ? y.areas.find(a => a.toLowerCase() === cleanName.toLowerCase())
+              : cleanName;
+
+            if (!exists) {
+              y.areas.push(targetArea);
+              Object.values(y.years || {}).forEach(yrObj => {
+                if (!Array.isArray(yrObj.scores)) yrObj.scores = [];
+                yrObj.scores.push(5);
+              });
+              if (state.radar && Array.isArray(state.radar.axes) && !state.radar.axes.includes(targetArea)) {
+                state.radar.axes.push(targetArea);
+                Object.keys(state.radar.entries || {}).forEach(k => {
+                  if (Array.isArray(state.radar.entries[k])) state.radar.entries[k].push(5);
+                });
+                saveModule("radar");
+              }
+            }
+
+            const firstGoal = (goalInp?.value || "").trim();
+            if (firstGoal) {
+              yrData.goals.unshift({ id: Date.now(), area: targetArea, title: firstGoal, done: false });
+            }
+
+            y.activeAreaTab = targetArea;
+            saveModule("yearly");
+            closeModal();
+            renderYearly(root);
+          };
+
+          backdrop.querySelector("#y-area-close").onclick = closeModal;
+          backdrop.querySelector("#y-area-save").onclick = commitNewArea;
+          backdrop.addEventListener("keydown", ev => {
+            if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+              ev.preventDefault();
+              commitNewArea();
+            }
+          });
+        };
+      }
 
       document.getElementById("y-goal-add").onclick = () => {
         const title = document.getElementById("y-goal-input").value.trim();
