@@ -918,8 +918,9 @@
       gap: 6px;
     }
     .dp-pomo-icon-btn {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
       padding: 0;
       border-radius: 999px;
       border: 1px solid rgba(124, 99, 130, 0.18);
@@ -931,17 +932,27 @@
       cursor: pointer;
       transition: transform 0.12s ease, color 0.12s ease, background 0.12s ease;
     }
+    .dp-pomo-icon-btn svg {
+      width: 10px;
+      height: 10px;
+      flex-shrink: 0;
+    }
     .dp-pomo-icon-btn:hover {
       color: var(--text-main);
       background: rgba(255, 250, 253, 0.98);
     }
     .dp-pomo-icon-btn.primary {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
       border: 0;
       background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
       color: #fff;
       box-shadow: 0 4px 10px rgba(184, 108, 201, 0.24);
+    }
+    .dp-pomo-icon-btn.primary svg {
+      width: 11px;
+      height: 11px;
     }
    .dp-qotd-card {
       position: relative;
