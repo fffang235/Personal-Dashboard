@@ -3604,7 +3604,7 @@ function linkedGoalsHtml(areaName) {
               })()}
               <hr class="dp-divider" />
 
-              <h3 style="margin-bottom:8px;">POMODORO</h3>
+              <div class="dp-slot-water"></div>
               ${(() => {
                 t.pomoStats = t.pomoStats && typeof t.pomoStats === "object"
                   ? t.pomoStats
@@ -3806,8 +3806,7 @@ function linkedGoalsHtml(areaName) {
 
               <hr class="dp-divider" />
 
-              <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h3 style="margin:0;">QUOTE OF THE DAY</h3>
+              <div class="dp-slot-pomo"></div>
                 <div class="row" style="gap:6px;">
                   <button type="button" class="btn small" id="dp-quote-edit" title="Edit / manage saved quotes">✎</button>
                   <button type="button" class="btn primary small" id="dp-quote-add" title="Add new quote">+</button>
