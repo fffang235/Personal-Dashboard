@@ -4487,6 +4487,10 @@ function linkedGoalsHtml(areaName) {
       if (!Array.isArray(r.newBookTags)) {
         r.newBookTags = r.newBookTag ? [r.newBookTag] : [];
       }
+      if (typeof r.newTagEditMode !== "boolean") r.newTagEditMode = false;
+      if (typeof r.newTagEditSource !== "string") r.newTagEditSource = "";
+      if (!r.bookTagEditMode || typeof r.bookTagEditMode !== "object") r.bookTagEditMode = {};
+      if (!r.bookTagEditSource || typeof r.bookTagEditSource !== "object") r.bookTagEditSource = {};
       const tabs = [
         { id: "reading", label: "Reading" },
         { id: "finished", label: "Finished" },
@@ -4577,14 +4581,19 @@ function linkedGoalsHtml(areaName) {
               ${r.newTagPopOpen ? `
                 <div class="reading-tag-pop" id="new-book-tag-pop">
                   <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center;">
-                    <input type="text" id="new-book-tag-input" placeholder="Type tag..." style="flex:1; min-width:0; padding:6px 9px; font-size:12px;" />
-                    <button type="button" class="btn primary small" id="new-book-tag-confirm" title="Add tag" aria-label="Add tag" style="flex-shrink:0; padding:6px 9px;">+</button>
+                    <input type="text" id="new-book-tag-input" placeholder="Type tag..." value="${r.newTagEditMode ? (r.newTagEditSource || "") : ""}" style="flex:1; min-width:0; padding:6px 9px; font-size:12px;" />
+                    <button type="button" class="btn ${r.newTagEditMode ? "primary" : ""} small" id="new-book-tag-confirm" title="${r.newTagEditMode ? "Editing existing tags" : "Edit existing tags"}" aria-label="Edit tags" style="flex-shrink:0; width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
                   </div>
                   ${(r.tags || []).length ? `
                     <div class="reading-tag-list">
-                      ${(r.tags || []).map(tg => `
-                        <button type="button" class="reading-tag-chip ${r.newBookTags.includes(tg) ? "is-active" : ""}" data-rtagpick="${tg}">${tg}</button>
-                      `).join("")}
+                      ${(r.tags || []).map(tg => {
+                        const isActive = r.newTagEditMode
+                          ? r.newTagEditSource === tg
+                          : r.newBookTags.includes(tg);
+                        return `<button type="button" class="reading-tag-chip ${isActive ? "is-active" : ""}" data-rtagpick="${tg}">${tg}</button>`;
+                      }).join("")}
                     </div>
                   ` : ""}
                 </div>
@@ -4638,14 +4647,19 @@ function linkedGoalsHtml(areaName) {
                         ${isTagPopOpen ? `
                           <div class="reading-tag-pop" data-btagpop="${b.id}" style="z-index:300;">
                             <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center;">
-                              <input type="text" data-btaginp="${b.id}" placeholder="Add tag..." style="flex:1; min-width:0; padding:6px 9px; font-size:12px;" />
-                              <button type="button" class="btn primary small" data-btagok="${b.id}" title="Add tag" aria-label="Add tag" style="flex-shrink:0; padding:6px 9px;">+</button>
+                              <input type="text" data-btaginp="${b.id}" placeholder="Type tag..." value="${r.bookTagEditMode[b.id] ? (r.bookTagEditSource[b.id] || "") : ""}" style="flex:1; min-width:0; padding:6px 9px; font-size:12px;" />
+                              <button type="button" class="btn ${r.bookTagEditMode[b.id] ? "primary" : ""} small" data-btagok="${b.id}" title="${r.bookTagEditMode[b.id] ? "Editing existing tags" : "Edit existing tags"}" aria-label="Edit tags" style="flex-shrink:0; width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                              </button>
                             </div>
                             ${(r.tags || []).length ? `
                               <div class="reading-tag-list">
-                                ${(r.tags || []).map(tg => `
-                                  <button type="button" class="reading-tag-chip ${bookTags.includes(tg) ? "is-active" : ""}" data-btagpick="${b.id}" data-tagval="${tg}">${tg}</button>
-                                `).join("")}
+                                ${(r.tags || []).map(tg => {
+                                  const isActive = r.bookTagEditMode[b.id]
+                                    ? r.bookTagEditSource[b.id] === tg
+                                    : bookTags.includes(tg);
+                                  return `<button type="button" class="reading-tag-chip ${isActive ? "is-active" : ""}" data-btagpick="${b.id}" data-tagval="${tg}">${tg}</button>`;
+                                }).join("")}
                               </div>
                             ` : ""}
                           </div>
@@ -4833,26 +4847,76 @@ function linkedGoalsHtml(areaName) {
           if (inp) { inp.focus(); inp.select(); }
         };
       }
-      const commitNewBookTag = () => {
+const renameSharedTag = (oldTag, newTag) => {
+        const oldVal = String(oldTag || "").trim();
+        const newVal = String(newTag || "").trim();
+        if (!oldVal || !newVal || oldVal === newVal) return;
+
+        r.tags = Array.from(new Set((r.tags || []).map(tg => (tg === oldVal ? newVal : tg))));
+        r.newBookTags = Array.from(new Set((r.newBookTags || []).map(tg => (tg === oldVal ? newVal : tg))));
+        r.filterTags = Array.from(new Set((r.filterTags || []).map(tg => (tg === oldVal ? newVal : tg))));
+        r.books.forEach(bk => {
+          if (bk.tag === oldVal) bk.tag = newVal;
+          if (Array.isArray(bk.tags)) {
+            bk.tags = Array.from(new Set(bk.tags.map(tg => (tg === oldVal ? newVal : tg))));
+          }
+        });
+        Object.keys(r.bookTagEditSource || {}).forEach(k => {
+          if (r.bookTagEditSource[k] === oldVal) r.bookTagEditSource[k] = newVal;
+        });
+        if (r.newTagEditSource === oldVal) r.newTagEditSource = newVal;
+      };
+
+      const commitNewBookTag = ({ closePop = false } = {}) => {
         const inp = document.getElementById("new-book-tag-input");
         const val = (inp ? inp.value : "").trim();
-        if (!val) return;
-        if (!r.tags.includes(val)) r.tags.unshift(val);
-        if (!r.newBookTags.includes(val)) r.newBookTags.push(val);
-        saveModule("reading");
+        let changed = false;
+
+        if (r.newTagEditMode && r.newTagEditSource) {
+          if (val && val !== r.newTagEditSource) {
+            renameSharedTag(r.newTagEditSource, val);
+            changed = true;
+          }
+          r.newTagEditSource = "";
+          if (closePop) r.newTagEditMode = false;
+        } else if (val) {
+          if (!r.tags.includes(val)) r.tags.unshift(val);
+          if (!r.newBookTags.includes(val)) r.newBookTags.push(val);
+          changed = true;
+        }
+
+        if (closePop) r.newTagPopOpen = false;
+        if (changed) saveModule("reading");
         renderReading(root);
-        const nextInp = document.getElementById("new-book-tag-input");
-        if (nextInp) nextInp.focus();
+        if (!closePop) {
+          const nextInp = document.getElementById("new-book-tag-input");
+          if (nextInp) nextInp.focus();
+        }
       };
+
       const tagConfirm = document.getElementById("new-book-tag-confirm");
-      if (tagConfirm) tagConfirm.onclick = e => { e.stopPropagation(); commitNewBookTag(); };
+      if (tagConfirm) {
+        tagConfirm.onclick = e => {
+          e.stopPropagation();
+          r.newTagEditMode = !r.newTagEditMode;
+          r.newTagEditSource = "";
+          renderReading(root);
+          const inp = document.getElementById("new-book-tag-input");
+          if (inp) inp.focus();
+        };
+      }
       const tagInp = document.getElementById("new-book-tag-input");
       if (tagInp) {
         tagInp.onkeydown = ev => {
           if (ev.key === "Enter") {
             ev.preventDefault();
             ev.stopPropagation();
-            commitNewBookTag();
+            commitNewBookTag({ closePop: false });
+          } else if (ev.key === "Escape") {
+            r.newTagEditSource = "";
+            r.newTagEditMode = false;
+            r.newTagPopOpen = false;
+            renderReading(root);
           }
         };
       }
@@ -4861,6 +4925,13 @@ function linkedGoalsHtml(areaName) {
           e.stopPropagation();
           const picked = btn.dataset.rtagpick || "";
           if (!picked) return;
+          if (r.newTagEditMode) {
+            r.newTagEditSource = r.newTagEditSource === picked ? "" : picked;
+            renderReading(root);
+            const inp = document.getElementById("new-book-tag-input");
+            if (inp) { inp.focus(); inp.select(); }
+            return;
+          }
           if (r.newBookTags.includes(picked)) {
             r.newBookTags = r.newBookTags.filter(x => x !== picked);
           } else {
@@ -4918,37 +4989,60 @@ function linkedGoalsHtml(areaName) {
         };
       });
 
-      const commitBookTag = id => {
+      const commitBookTag = (id, { closePop = false } = {}) => {
         const b = r.books.find(x => x.id === id);
         if (!b) return;
         const inp = root.querySelector(`[data-btaginp="${id}"]`);
         const val = (inp ? inp.value : "").trim();
-        if (!val) return;
-        const next = new Set(getBookTagList(b));
-        next.add(val);
-        b.tags = Array.from(next);
-        b.tag = b.tags[0] || "";
-        if (!r.tags.includes(val)) r.tags.unshift(val);
-        saveModule("reading");
+        let changed = false;
+
+        if (r.bookTagEditMode[id] && r.bookTagEditSource[id]) {
+          if (val && val !== r.bookTagEditSource[id]) {
+            renameSharedTag(r.bookTagEditSource[id], val);
+            changed = true;
+          }
+          r.bookTagEditSource[id] = "";
+          if (closePop) r.bookTagEditMode[id] = false;
+        } else if (val) {
+          const next = new Set(getBookTagList(b));
+          next.add(val);
+          b.tags = Array.from(next);
+          b.tag = b.tags[0] || "";
+          if (!r.tags.includes(val)) r.tags.unshift(val);
+          changed = true;
+        }
+
+        if (closePop) r.openTagBookId = null;
+        if (changed) saveModule("reading");
         renderReading(root);
-        const nextInp = root.querySelector(`[data-btaginp="${id}"]`);
-        if (nextInp) nextInp.focus();
+        if (!closePop) {
+          const nextInp = root.querySelector(`[data-btaginp="${id}"]`);
+          if (nextInp) nextInp.focus();
+        }
       };
 
       root.querySelectorAll("[data-btagok]").forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
-          commitBookTag(Number(btn.dataset.btagok));
+          const id = Number(btn.dataset.btagok);
+          r.bookTagEditMode[id] = !r.bookTagEditMode[id];
+          r.bookTagEditSource[id] = "";
+          renderReading(root);
+          const inp = root.querySelector(`[data-btaginp="${id}"]`);
+          if (inp) inp.focus();
         };
       });
 
       root.querySelectorAll("[data-btaginp]").forEach(inp => {
         inp.onkeydown = ev => {
+          const id = Number(inp.dataset.btaginp);
           if (ev.key === "Enter") {
             ev.preventDefault();
             ev.stopPropagation();
-            commitBookTag(Number(inp.dataset.btaginp));
+            commitBookTag(id, { closePop: false });
           } else if (ev.key === "Escape") {
+            r.bookTagEditSource[id] = "";
+            r.bookTagEditMode[id] = false;
             r.openTagBookId = null;
             renderReading(root);
           }
@@ -4963,6 +5057,13 @@ function linkedGoalsHtml(areaName) {
           if (!b) return;
           const val = btn.dataset.tagval || "";
           if (!val) return;
+          if (r.bookTagEditMode[id]) {
+            r.bookTagEditSource[id] = r.bookTagEditSource[id] === val ? "" : val;
+            renderReading(root);
+            const inp = root.querySelector(`[data-btaginp="${id}"]`);
+            if (inp) { inp.focus(); inp.select(); }
+            return;
+          }
           const next = new Set(getBookTagList(b));
           if (next.has(val)) next.delete(val);
           else next.add(val);
@@ -5105,10 +5206,27 @@ function linkedGoalsHtml(areaName) {
 
         let changed = false;
         if (!clickedNewTag && r.newTagPopOpen) {
+          const inp = document.getElementById("new-book-tag-input");
+          const val = (inp ? inp.value : "").trim();
+          if (r.newTagEditMode && r.newTagEditSource && val && val !== r.newTagEditSource) {
+            renameSharedTag(r.newTagEditSource, val);
+            saveModule("reading");
+          }
+          r.newTagEditSource = "";
+          r.newTagEditMode = false;
           r.newTagPopOpen = false;
           changed = true;
         }
         if (!clickedBookTag && r.openTagBookId !== null && r.openTagBookId !== undefined) {
+          const openId = r.openTagBookId;
+          const inp = document.querySelector(`[data-btaginp="${openId}"]`);
+          const val = (inp ? inp.value : "").trim();
+          if (r.bookTagEditMode[openId] && r.bookTagEditSource[openId] && val && val !== r.bookTagEditSource[openId]) {
+            renameSharedTag(r.bookTagEditSource[openId], val);
+            saveModule("reading");
+          }
+          r.bookTagEditSource[openId] = "";
+          r.bookTagEditMode[openId] = false;
           r.openTagBookId = null;
           changed = true;
         }
