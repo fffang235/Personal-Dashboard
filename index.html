@@ -4645,7 +4645,9 @@ function linkedGoalsHtml(areaName) {
       document.querySelectorAll(".diary-note-backdrop").forEach(el => el.remove());
 
       const d = state.diary;
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = typeof getLocalDateStr === "function"
+        ? getLocalDateStr()
+        : new Date().toISOString().slice(0, 10);
       d.byDate = d.byDate && typeof d.byDate === "object" ? d.byDate : {};
       if (!d.activeDate) d.activeDate = todayStr;
       if (!Array.isArray(d.expandedIds)) d.expandedIds = [];
@@ -4669,8 +4671,14 @@ function linkedGoalsHtml(areaName) {
       const openDiaryPopup = (targetItem = null, isNew = false) => {
         document.querySelectorAll(".diary-note-backdrop").forEach(el => el.remove());
 
-        const nowTime = new Date().toTimeString().slice(0, 5);
+        const nowObj = new Date();
+        const nowDate = typeof getLocalDateStr === "function"
+          ? getLocalDateStr(nowObj)
+          : nowObj.toISOString().slice(0, 10);
+        const nowTime = nowObj.toTimeString().slice(0, 5);
         const meta = targetItem?.meta || {};
+        const modalDate = isNew ? nowDate : (meta.date || date);
+        const modalTime = isNew ? nowTime : (meta.time || nowTime);
         const initialTitle = isNew ? "" : (targetItem?.title || "");
         const initialHtml = isNew ? "" : noteToEditorHtml(targetItem?.html || "");
 
@@ -4694,11 +4702,11 @@ function linkedGoalsHtml(areaName) {
             <div class="grid-2" style="gap:8px;">
               <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
                 Date
-                <input type="date" id="diary-pop-date" value="${meta.date || date}" style="padding:6px 8px; font-size:12px;" />
+                <input type="date" id="diary-pop-date" value="${modalDate}" style="padding:6px 8px; font-size:12px;" />
               </label>
               <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
                 Time
-                <input type="time" id="diary-pop-time" value="${meta.time || nowTime}" style="padding:6px 8px; font-size:12px;" />
+                <input type="time" id="diary-pop-time" value="${modalTime}" style="padding:6px 8px; font-size:12px;" />
               </label>
               <label class="muted" style="display:flex; flex-direction:column; gap:3px; font-size:11px;">
                 Location
