@@ -2899,9 +2899,7 @@ function linkedGoalsHtml(areaName) {
         document.body.appendChild(backdrop);
         document.addEventListener("keydown", onEsc);
 
-        backdrop.querySelector("#dp-modal-add-row").onclick = addRow;
-        backdrop.querySelector("#dp-modal-close").onclick = closeModal;
-        backdrop.querySelector("#dp-modal-save").onclick = () => {
+        const saveAllTasks = () => {
           const rows = Array.from(rowsWrap.querySelectorAll(".dp-task-row"));
           let added = 0;
           rows.forEach((rw, i) => {
@@ -2932,6 +2930,19 @@ function linkedGoalsHtml(areaName) {
             renderTodo(root);
           }
         };
+
+        backdrop.addEventListener("keydown", ev => {
+          if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
+          const tag = (ev.target?.tagName || "").toLowerCase();
+          const type = (ev.target?.type || "").toLowerCase();
+          if (tag === "button" || type === "date" || type === "time") return;
+          ev.preventDefault();
+          saveAllTasks();
+        });
+
+        backdrop.querySelector("#dp-modal-add-row").onclick = addRow;
+        backdrop.querySelector("#dp-modal-close").onclick = closeModal;
+        backdrop.querySelector("#dp-modal-save").onclick = saveAllTasks;
       };
       root.querySelectorAll("[data-dtid]").forEach(cb => cb.onchange = () => {
         const item = t.tasks.find(x => x.id === Number(cb.dataset.dtid));
