@@ -737,6 +737,86 @@
       flex-direction: column;
       align-items: center;
       gap: 6px;
+      position: relative;
+    }
+    .dp-pomo-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .dp-pomo-side {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .dp-pomo-side-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      border: 1px solid rgba(124, 99, 130, 0.2);
+      background: rgba(255, 250, 253, 0.88);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .dp-pomo-side-btn:hover,
+    .dp-pomo-side-btn.is-active {
+      background: linear-gradient(135deg, rgba(201, 154, 216, 0.28), rgba(227, 167, 196, 0.28));
+      border-color: rgba(184, 108, 201, 0.45);
+    }
+    .dp-pomo-stat-popover {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 250, 253, 0.94);
+      border: 1px solid rgba(124, 99, 130, 0.2);
+      font-size: 11.5px;
+      color: var(--text-main);
+    }
+    .dp-pomo-tags-dd {
+      position: relative;
+      width: 100%;
+    }
+    .dp-pomo-tags-menu {
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(255, 250, 253, 0.98);
+      border: 1px solid rgba(124, 99, 130, 0.24);
+      box-shadow: 0 10px 24px rgba(67, 43, 74, 0.14);
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dp-pomo-tag-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      background: rgba(244, 232, 248, 0.65);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .dp-pomo-tag-chip.is-selected {
+      background: linear-gradient(135deg, rgba(201, 154, 216, 0.36), rgba(227, 167, 196, 0.36));
+      font-weight: 700;
+    }
+    .dp-pomo-tag-input {
+      padding: 6px 9px;
+      font-size: 11.5px;
+      border-radius: 9px;
     }
     .dp-pomo-ring {
       position: relative;
@@ -2341,44 +2421,100 @@ function linkedGoalsHtml(areaName) {
 
               <h3 style="margin-bottom:8px;">POMODORO</h3>
               ${(() => {
+                t.pomoStats = t.pomoStats && typeof t.pomoStats === "object"
+                  ? t.pomoStats
+                  : {
+                      focusMinutes: (t.pomoDone || 0) * 25,
+                      focusSessions: t.pomoDone || 0,
+                      restMinutes: 0,
+                      restSessions: 0
+                    };
+                t.pomoTags = Array.isArray(t.pomoTags) ? t.pomoTags : [];
+                const activeTag = t.pomoActiveTag || "";
+                const statView = t.pomoStatView || ""; // "focus" | "rest" | ""
+                const tagsOpen = Boolean(t.pomoTagsOpen);
+
                 const totalSec = 25 * 60;
                 const r = 76;
                 const circ = 2 * Math.PI * r;
                 const ratio = Math.max(0, Math.min(1, dpSecLeft / totalSec));
                 const dashOffset = circ * (1 - ratio);
+                const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
                 return `
                   <div class="dp-pomo-wrap">
-                    <div class="dp-pomo-ring">
-                      <svg viewBox="0 0 180 180" aria-hidden="true">
-                        <defs>
-                          <linearGradient id="dpPomoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#C99AD8" />
-                            <stop offset="100%" stop-color="#E3A7C4" />
-                          </linearGradient>
-                        </defs>
-                        <circle class="dp-pomo-track" cx="90" cy="90" r="${r}" />
-                        <circle class="dp-pomo-arc" id="dp-pomo-arc" cx="90" cy="90" r="${r}"
-                          stroke-dasharray="${circ.toFixed(2)}"
-                          stroke-dashoffset="${dashOffset.toFixed(2)}" />
-                      </svg>
-                      <div class="dp-pomo-center">
-                        <div class="dp-pomo-time" id="dp-pomo-clock">${mm}:${ss}</div>
-                        <div class="dp-pomo-controls">
-                          <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-reset" title="Reset" aria-label="Reset">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
-                          </button>
-                          <button type="button" class="dp-pomo-icon-btn primary" id="dp-pomo-toggle" title="${dpTimerId ? "Pause" : "Start"}" aria-label="${dpTimerId ? "Pause" : "Start"}">
-                            ${dpTimerId
-                              ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></svg>`
-                              : `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>`
-                            }
-                          </button>
-                          <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-skip" title="Skip" aria-label="Skip">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5v11l8.5-5.5L5 6.5Z"/><path d="M18.5 6v12"/></svg>
-                          </button>
+                    <div class="dp-pomo-stage">
+                      <div class="dp-pomo-side">
+                        <button type="button" class="dp-pomo-side-btn ${statView === "focus" ? "is-active" : ""}" id="dp-pomo-focus-btn" title="Focus stats">
+                          <span>Focus</span>
+                        </button>
+                        <button type="button" class="dp-pomo-side-btn ${statView === "rest" ? "is-active" : ""}" id="dp-pomo-rest-btn" title="Rest stats">
+                          <span>Rest</span>
+                        </button>
+                        <button type="button" class="dp-pomo-side-btn ${tagsOpen ? "is-active" : ""}" id="dp-pomo-tags-btn" title="Tags">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                          <span>${activeTag ? esc(activeTag) : "Tags"}</span>
+                        </button>
+                      </div>
+
+                      <div class="dp-pomo-ring">
+                        <svg viewBox="0 0 180 180" aria-hidden="true">
+                          <defs>
+                            <linearGradient id="dpPomoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                              <stop offset="0%" stop-color="#C99AD8" />
+                              <stop offset="100%" stop-color="#E3A7C4" />
+                            </linearGradient>
+                          </defs>
+                          <circle class="dp-pomo-track" cx="90" cy="90" r="${r}" />
+                          <circle class="dp-pomo-arc" id="dp-pomo-arc" cx="90" cy="90" r="${r}"
+                            stroke-dasharray="${circ.toFixed(2)}"
+                            stroke-dashoffset="${dashOffset.toFixed(2)}" />
+                        </svg>
+                        <div class="dp-pomo-center">
+                          <div class="dp-pomo-time" id="dp-pomo-clock">${mm}:${ss}</div>
+                          <div class="dp-pomo-controls">
+                            <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-reset" title="Reset" aria-label="Reset">
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+                            </button>
+                            <button type="button" class="dp-pomo-icon-btn primary" id="dp-pomo-toggle" title="${dpTimerId ? "Pause" : "Start"}" aria-label="${dpTimerId ? "Pause" : "Start"}">
+                              ${dpTimerId
+                                ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></svg>`
+                                : `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>`
+                              }
+                            </button>
+                            <button type="button" class="dp-pomo-icon-btn" id="dp-pomo-skip" title="Skip" aria-label="Skip">
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5v11l8.5-5.5L5 6.5Z"/><path d="M18.5 6v12"/></svg>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
+
+                    ${statView === "focus" ? `
+                      <div class="dp-pomo-stat-popover">
+                        <b>Focus:</b> ${t.pomoStats.focusMinutes || 0} mins · <b>${t.pomoStats.focusSessions || 0}</b> sessions
+                      </div>
+                    ` : ""}
+                    ${statView === "rest" ? `
+                      <div class="dp-pomo-stat-popover">
+                        <b>Rest:</b> ${t.pomoStats.restMinutes || 0} mins · <b>${t.pomoStats.restSessions || 0}</b> sessions
+                      </div>
+                    ` : ""}
+
+                    ${tagsOpen ? `
+                      <div class="dp-pomo-tags-dd">
+                        <div class="dp-pomo-tags-menu" id="dp-pomo-tags-menu">
+                          ${t.pomoTags.map(tag => `
+                            <div class="dp-pomo-tag-chip ${activeTag === tag ? "is-selected" : ""}" data-ptag="${esc(tag)}">
+                              <span>${esc(tag)}</span>
+                              <button type="button" class="btn small danger" data-ptagdel="${esc(tag)}" style="padding:1px 6px; font-size:10px;">✕</button>
+                            </div>
+                          `).join("") || `<div class="muted" style="font-size:11px;">No tags yet.</div>`}
+                          <input type="text" class="dp-pomo-tag-input" id="dp-pomo-tag-input" placeholder="New tag, press Enter..." />
+                        </div>
+                      </div>
+                    ` : ""}
+
                     <div class="muted" style="font-size:12px;">Completed: <b>${t.pomoDone}</b></div>
                   </div>
                 `;
@@ -2809,14 +2945,92 @@ function linkedGoalsHtml(areaName) {
         renderTodo(root);
       };
       document.getElementById("dp-pomo-reset").onclick = () => { clearInterval(dpTimerId); dpTimerId = null; dpSecLeft = 25 * 60; renderTodo(root); };
+      const ensurePomoStats = () => {
+        t.pomoStats = t.pomoStats && typeof t.pomoStats === "object"
+          ? t.pomoStats
+          : { focusMinutes: (t.pomoDone || 0) * 25, focusSessions: t.pomoDone || 0, restMinutes: 0, restSessions: 0 };
+      };
       document.getElementById("dp-pomo-skip").onclick = () => {
+        ensurePomoStats();
+        const elapsedMin = Math.max(1, Math.round((25 * 60 - dpSecLeft) / 60));
         clearInterval(dpTimerId);
         dpTimerId = null;
         dpSecLeft = 25 * 60;
         t.pomoDone += 1;
+        t.pomoStats.focusSessions += 1;
+        t.pomoStats.focusMinutes += elapsedMin;
         saveModule("todo");
         renderTodo(root);
       };
+
+      const focusBtn = document.getElementById("dp-pomo-focus-btn");
+      if (focusBtn) {
+        focusBtn.onclick = () => {
+          ensurePomoStats();
+          t.pomoStatView = t.pomoStatView === "focus" ? "" : "focus";
+          t.pomoTagsOpen = false;
+          renderTodo(root);
+        };
+      }
+      const restBtn = document.getElementById("dp-pomo-rest-btn");
+      if (restBtn) {
+        restBtn.onclick = () => {
+          ensurePomoStats();
+          t.pomoStatView = t.pomoStatView === "rest" ? "" : "rest";
+          t.pomoTagsOpen = false;
+          renderTodo(root);
+        };
+      }
+      const tagsBtn = document.getElementById("dp-pomo-tags-btn");
+      if (tagsBtn) {
+        tagsBtn.onclick = () => {
+          t.pomoTagsOpen = !t.pomoTagsOpen;
+          t.pomoStatView = "";
+          renderTodo(root);
+          if (t.pomoTagsOpen) {
+            const menu = document.getElementById("dp-pomo-tags-menu");
+            const inp = document.getElementById("dp-pomo-tag-input");
+            if (menu) menu.scrollTop = menu.scrollHeight;
+            if (inp) inp.focus();
+          }
+        };
+      }
+
+      root.querySelectorAll("[data-ptag]").forEach(chip => {
+        chip.onclick = e => {
+          if (e.target.closest("[data-ptagdel]")) return;
+          const tag = chip.dataset.ptag || "";
+          t.pomoActiveTag = t.pomoActiveTag === tag ? "" : tag;
+          saveModule("todo");
+          renderTodo(root);
+        };
+      });
+
+      root.querySelectorAll("[data-ptagdel]").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const delTag = btn.dataset.ptagdel || "";
+          t.pomoTags = (t.pomoTags || []).filter(x => x !== delTag);
+          if (t.pomoActiveTag === delTag) t.pomoActiveTag = "";
+          saveModule("todo");
+          renderTodo(root);
+        };
+      });
+
+      const tagInp = document.getElementById("dp-pomo-tag-input");
+      if (tagInp) {
+        tagInp.onkeydown = e => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const val = tagInp.value.trim();
+          if (!val) return;
+          t.pomoTags = Array.isArray(t.pomoTags) ? t.pomoTags : [];
+          if (!t.pomoTags.includes(val)) t.pomoTags.push(val);
+          t.pomoActiveTag = val;
+          saveModule("todo");
+          renderTodo(root);
+        };
+      }
       document.getElementById("dp-water-glass").onclick = () => { t.waterGlasses += 1; saveModule("todo"); renderTodo(root); };
       document.getElementById("dp-water-half").onclick = () => { t.waterLiters += 0.5; saveModule("todo"); renderTodo(root); };
       const openQuoteModal = (mode = "add") => {
