@@ -4283,8 +4283,29 @@ function linkedGoalsHtml(areaName) {
                       ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px; font-size:11px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
                     `}
                   </div>
-                  <div style="display:inline-flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
-                    <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center;">
+                 <div style="display:inline-flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
+                    <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center; position:relative;">
+                      <div style="position:relative;">
+                        <button type="button" class="btn small ${b.tag ? "primary" : ""}" data-btagbtn="${b.id}" title="${b.tag ? `Tag: ${b.tag}` : "Set tag"}" aria-label="Book tag" style="height:32px; padding:0 8px; display:inline-flex; align-items:center; gap:4px;">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                          ${b.tag ? `<span style="font-size:11px; max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${b.tag}</span>` : ""}
+                        </button>
+                        ${r.openTagBookId === b.id ? `
+                          <div class="reading-tag-pop" data-btagpop="${b.id}">
+                            <div class="row" style="gap:6px; flex-wrap:nowrap;">
+                              <input type="text" data-btaginp="${b.id}" value="${b.tag || ""}" placeholder="Type tag..." style="padding:6px 9px; font-size:12px;" />
+                              <button type="button" class="btn primary small" data-btagok="${b.id}" title="Confirm tag" aria-label="Confirm tag" style="padding:6px 9px;">✓</button>
+                            </div>
+                            ${(r.tags || []).length ? `
+                              <div class="reading-tag-list">
+                                ${(r.tags || []).map(tg => `
+                                  <button type="button" class="reading-tag-chip ${b.tag === tg ? "is-active" : ""}" data-btagpick="${b.id}" data-tagval="${tg}">${tg}</button>
+                                `).join("")}
+                              </div>
+                            ` : ""}
+                          </div>
+                        ` : ""}
+                      </div>
                       ${showDetails ? `
                         <button type="button" class="btn small ${isEditing ? "primary" : ""}" data-bedit="${b.id}" title="${isEditing ? "Done editing" : "Edit book"}" aria-label="${isEditing ? "Done editing" : "Edit book"}" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
                           ${isEditing
@@ -4503,6 +4524,65 @@ function linkedGoalsHtml(areaName) {
         }
         renderReading(root);
       });
+
+      root.querySelectorAll("[data-btagbtn]").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const id = Number(btn.dataset.btagbtn);
+          r.openTagBookId = r.openTagBookId === id ? null : id;
+          renderReading(root);
+          const inp = root.querySelector(`[data-btaginp="${id}"]`);
+          if (inp) { inp.focus(); inp.select(); }
+        };
+      });
+
+      const commitBookTag = id => {
+        const b = r.books.find(x => x.id === id);
+        if (!b) return;
+        const inp = root.querySelector(`[data-btaginp="${id}"]`);
+        const val = (inp ? inp.value : b.tag || "").trim();
+        b.tag = val;
+        if (val && !r.tags.includes(val)) r.tags.unshift(val);
+        r.openTagBookId = null;
+        saveModule("reading");
+        renderReading(root);
+      };
+
+      root.querySelectorAll("[data-btagok]").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          commitBookTag(Number(btn.dataset.btagok));
+        };
+      });
+
+      root.querySelectorAll("[data-btaginp]").forEach(inp => {
+        inp.onkeydown = ev => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            commitBookTag(Number(inp.dataset.btaginp));
+          } else if (ev.key === "Escape") {
+            r.openTagBookId = null;
+            renderReading(root);
+          }
+        };
+      });
+
+      root.querySelectorAll("[data-btagpick]").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const id = Number(btn.dataset.btagpick);
+          const b = r.books.find(x => x.id === id);
+          if (!b) return;
+          const val = btn.dataset.tagval || "";
+          b.tag = b.tag === val ? "" : val;
+          r.openTagBookId = null;
+          saveModule("reading");
+          renderReading(root);
+        };
+      });
+
+      
 
       root.querySelectorAll("[data-bstatus]").forEach(sel => sel.onchange = () => {
         const b = r.books.find(x => x.id === Number(sel.dataset.bstatus));
