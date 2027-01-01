@@ -2342,6 +2342,8 @@ function linkedGoalsHtml(areaName) {
     }
 
     let dpTimerId = null;
+    let dpMode = "focus"; // "focus" | "rest"
+    let dpTotalSec = 25 * 60;
     let dpSecLeft = 25 * 60;
     let dpLastSystemDate = getLocalDateStr();
     let dpDateWatcherStarted = false;
@@ -2443,7 +2445,7 @@ function linkedGoalsHtml(areaName) {
                 const statView = t.pomoStatView || ""; // "focus" | "rest" | ""
                 const tagsOpen = Boolean(t.pomoTagsOpen);
 
-                const totalSec = 25 * 60;
+                const totalSec = dpTotalSec || (dpMode === "rest" ? 5 * 60 : 25 * 60);
                 const r = 76;
                 const circ = 2 * Math.PI * r;
                 const ratio = Math.max(0, Math.min(1, dpSecLeft / totalSec));
@@ -2938,14 +2940,31 @@ function linkedGoalsHtml(areaName) {
         dpTimerId = setInterval(() => {
           dpSecLeft -= 1;
           if (dpSecLeft <= 0) {
-            clearInterval(dpTimerId); dpTimerId = null; dpSecLeft = 25 * 60;
-            t.pomoDone += 1; saveModule("todo"); renderTodo(root); return;
+            ensurePomoStats();
+            const finishedMode = dpMode;
+            const finishedMin = Math.round((dpTotalSec || 25 * 60) / 60);
+            clearInterval(dpTimerId); dpTimerId = null;
+            if (finishedMode === "rest") {
+              t.pomoStats.restSessions += 1;
+              t.pomoStats.restMinutes += finishedMin;
+              dpMode = "focus";
+              dpTotalSec = 25 * 60;
+              dpSecLeft = 25 * 60;
+            } else {
+              t.pomoDone += 1;
+              t.pomoStats.focusSessions += 1;
+              t.pomoStats.focusMinutes += finishedMin;
+              dpMode = "rest";
+              dpTotalSec = 5 * 60;
+              dpSecLeft = 5 * 60;
+            }
+            saveModule("todo"); renderTodo(root); return;
           }
           const el = document.getElementById("dp-pomo-clock");
           if (el) el.textContent = `${String(Math.floor(dpSecLeft / 60)).padStart(2, "0")}:${String(dpSecLeft % 60).padStart(2, "0")}`;
           const arc = document.getElementById("dp-pomo-arc");
           if (arc) {
-            const totalSec = 25 * 60;
+            const totalSec = dpTotalSec || (dpMode === "rest" ? 5 * 60 : 25 * 60);
             const circ = 2 * Math.PI * 76;
             const ratio = Math.max(0, Math.min(1, dpSecLeft / totalSec));
             arc.setAttribute("stroke-dashoffset", (circ * (1 - ratio)).toFixed(2));
@@ -2953,7 +2972,13 @@ function linkedGoalsHtml(areaName) {
         }, 1000);
         renderTodo(root);
       };
-      document.getElementById("dp-pomo-reset").onclick = () => { clearInterval(dpTimerId); dpTimerId = null; dpSecLeft = 25 * 60; renderTodo(root); };
+      document.getElementById("dp-pomo-reset").onclick = () => {
+        clearInterval(dpTimerId);
+        dpTimerId = null;
+        dpTotalSec = dpMode === "rest" ? 5 * 60 : 25 * 60;
+        dpSecLeft = dpTotalSec;
+        renderTodo(root);
+      };
       const ensurePomoStats = () => {
         t.pomoStats = t.pomoStats && typeof t.pomoStats === "object"
           ? t.pomoStats
@@ -2961,13 +2986,24 @@ function linkedGoalsHtml(areaName) {
       };
       document.getElementById("dp-pomo-skip").onclick = () => {
         ensurePomoStats();
-        const elapsedMin = Math.max(1, Math.round((25 * 60 - dpSecLeft) / 60));
+        const totalSec = dpTotalSec || (dpMode === "rest" ? 5 * 60 : 25 * 60);
+        const elapsedMin = Math.max(1, Math.round((totalSec - dpSecLeft) / 60));
         clearInterval(dpTimerId);
         dpTimerId = null;
-        dpSecLeft = 25 * 60;
-        t.pomoDone += 1;
-        t.pomoStats.focusSessions += 1;
-        t.pomoStats.focusMinutes += elapsedMin;
+        if (dpMode === "rest") {
+          t.pomoStats.restSessions += 1;
+          t.pomoStats.restMinutes += elapsedMin;
+          dpMode = "focus";
+          dpTotalSec = 25 * 60;
+          dpSecLeft = 25 * 60;
+        } else {
+          t.pomoDone += 1;
+          t.pomoStats.focusSessions += 1;
+          t.pomoStats.focusMinutes += elapsedMin;
+          dpMode = "rest";
+          dpTotalSec = 5 * 60;
+          dpSecLeft = 5 * 60;
+        }
         saveModule("todo");
         renderTodo(root);
       };
@@ -2978,6 +3014,11 @@ function linkedGoalsHtml(areaName) {
           ensurePomoStats();
           t.pomoStatView = t.pomoStatView === "focus" ? "" : "focus";
           t.pomoTagsOpen = false;
+          if (!dpTimerId) {
+            dpMode = "focus";
+            dpTotalSec = 25 * 60;
+            dpSecLeft = 25 * 60;
+          }
           renderTodo(root);
         };
       }
@@ -2987,6 +3028,11 @@ function linkedGoalsHtml(areaName) {
           ensurePomoStats();
           t.pomoStatView = t.pomoStatView === "rest" ? "" : "rest";
           t.pomoTagsOpen = false;
+          if (!dpTimerId) {
+            dpMode = "rest";
+            dpTotalSec = 5 * 60;
+            dpSecLeft = 5 * 60;
+          }
           renderTodo(root);
         };
       }
