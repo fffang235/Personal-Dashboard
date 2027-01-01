@@ -4147,9 +4147,8 @@ function linkedGoalsHtml(areaName) {
         { id: "dnf", label: "DNF" }
       ];
       if (!tabs.some(tb => tb.id === r.tab)) r.tab = "reading";
-      const isReadingTab = r.tab === "reading";
       const filtered = r.books.filter(b => b.status === r.tab);
-
+      
       root.innerHTML = `
         <div class="card" style="position:relative; z-index:100;">
           <h2>Book Tracker</h2>
@@ -4200,9 +4199,7 @@ function linkedGoalsHtml(areaName) {
             const cleanTrack = (b.track || "").replace(/^#/, "");
             const formats = getBookFormats(b);
             const isEditing = r.editingIds.includes(b.id);
-            const isExpanded = isReadingTab
-              ? !r.collapsedIds.includes(b.id)
-              : r.expandedIds.includes(b.id);
+            const isExpanded = r.expandedIds.includes(b.id);
             const showDetails = isExpanded || isEditing;
             const dis = isEditing ? "" : "disabled";
 
@@ -4385,12 +4382,11 @@ function linkedGoalsHtml(areaName) {
 
       root.querySelectorAll("[data-btoggle]").forEach(btn => btn.onclick = () => {
         const id = Number(btn.dataset.btoggle);
-        if (isReadingTab) {
-          if (r.collapsedIds.includes(id)) r.collapsedIds = r.collapsedIds.filter(x => x !== id);
-          else r.collapsedIds.push(id);
+        if (r.expandedIds.includes(id)) {
+          r.expandedIds = r.expandedIds.filter(x => x !== id);
+          r.editingIds = r.editingIds.filter(x => x !== id);
         } else {
-          if (r.expandedIds.includes(id)) r.expandedIds = r.expandedIds.filter(x => x !== id);
-          else r.expandedIds.push(id);
+          r.expandedIds.push(id);
         }
         renderReading(root);
       });
@@ -4401,8 +4397,7 @@ function linkedGoalsHtml(areaName) {
           r.editingIds = r.editingIds.filter(x => x !== id);
         } else {
           r.editingIds.push(id);
-          if (isReadingTab) r.collapsedIds = r.collapsedIds.filter(x => x !== id);
-          else if (!r.expandedIds.includes(id)) r.expandedIds.push(id);
+          if (!r.expandedIds.includes(id)) r.expandedIds.push(id);
         }
         renderReading(root);
       });
