@@ -1161,24 +1161,59 @@
     }
     .bottom-nav { display: none; }
 
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      background: rgba(48, 32, 54, 0.28);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
     @media (max-width: 900px) {
-      .app { grid-template-columns: 1fr; padding-bottom: 78px; }
-      .sidebar { display: none; }
-      .main { padding: 14px; }
+      .app,
+      .app.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+        padding-bottom: 0;
+      }
+      .main { padding: 14px 14px 14px 48px; }
       .grid-2, .grid-3, .grid-4, .yearly-top-grid { grid-template-columns: 1fr !important; }
-      .bottom-nav {
+      .bottom-nav { display: none !important; }
+
+      .sidebar {
         display: flex;
         position: fixed;
-        left: 0; right: 0; bottom: 0;
-        padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-        background: rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(18px);
-        border-top: 1px solid var(--glass-border);
-        gap: 4px;
-        overflow-x: auto;
-        z-index: 20;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        height: 100dvh;
+        width: 224px;
+        z-index: 45;
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(0);
+        transition: transform 0.22s ease;
+        box-shadow: 12px 0 32px rgba(48, 32, 54, 0.22);
       }
-      .bottom-nav .nav-btn { flex: 0 0 auto; width: auto; padding: 8px 11px; font-size: 12px; }
+      .app.sidebar-collapsed .sidebar {
+        width: 224px;
+        padding: 14px 9px;
+        opacity: 1;
+        pointer-events: none;
+        transform: translateX(-100%);
+      }
+      .app:not(.sidebar-collapsed) .sidebar-backdrop {
+        display: block;
+      }
+      .sidebar-reopen-btn {
+        display: inline-flex;
+        top: 12px;
+        left: 10px;
+      }
+      .app:not(.sidebar-collapsed) .sidebar-reopen-btn {
+        display: none;
+      }
     }
   </style>
 </head>
@@ -1204,6 +1239,7 @@
       <input type="file" id="import-file" accept="application/json" hidden />
     </aside>
 
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
     <button type="button" class="btn small sidebar-reopen-btn" id="btn-sidebar-reopen" title="Show sidebar" aria-label="Show sidebar">&gt;</button>
     <main class="main">
       <div id="view-root"></div>
@@ -1834,7 +1870,21 @@
       document.getElementById("nav-desktop").innerHTML = html;
       document.getElementById("nav-mobile").innerHTML = html;
       document.querySelectorAll(".nav-btn").forEach(btn => {
-        btn.onclick = () => { activeTab = btn.dataset.tab; renderNav(); renderView(); };
+        btn.onclick = () => {
+          activeTab = btn.dataset.tab;
+          renderNav();
+          renderView();
+          if (window.matchMedia("(max-width: 900px)").matches) {
+            document.querySelector(".app")?.classList.add("sidebar-collapsed");
+            const tBtn = document.getElementById("btn-sidebar-toggle");
+            if (tBtn) {
+              tBtn.textContent = ">";
+              tBtn.title = "Show sidebar";
+              tBtn.setAttribute("aria-label", "Show sidebar");
+            }
+            StorageAdapter.set("sidebar_collapsed", true);
+          }
+        };
       });
       const manageBtn = document.getElementById("btn-nav-manage");
       if (manageBtn) manageBtn.onclick = openNavManageModal;
@@ -1861,8 +1911,37 @@
       if (reopenBtn) {
         reopenBtn.onclick = () => applySidebarCollapsed(false);
       }
-    }
 
+      const backdropEl = document.getElementById("sidebar-backdrop");
+      if (backdropEl) {
+        backdropEl.onclick = () => applySidebarCollapsed(true);
+      }
+
+      const sidebarEl = document.querySelector(".sidebar");
+      let touchStartX = 0;
+      let touchStartY = 0;
+      const bindSwipeClose = el => {
+        if (!el || el.dataset.swipeBound) return;
+        el.dataset.swipeBound = "1";
+        el.addEventListener("touchstart", e => {
+          const t = e.touches?.[0];
+          if (!t) return;
+          touchStartX = t.clientX;
+          touchStartY = t.clientY;
+        }, { passive: true });
+        el.addEventListener("touchend", e => {
+          const t = e.changedTouches?.[0];
+          if (!t) return;
+          const dx = t.clientX - touchStartX;
+          const dy = t.clientY - touchStartY;
+          if (dx < -48 && Math.abs(dx) > Math.abs(dy)) {
+            applySidebarCollapsed(true);
+          }
+        }, { passive: true });
+      };
+      bindSwipeClose(sidebarEl);
+      bindSwipeClose(backdropEl);
+    }
     function setStatus(msg) { document.getElementById("storage-status").textContent = msg; }
     async function saveModule(key) {
       if (key === "todo" && state.todo && state.todo.date && typeof snapshotCurrentTodoDay === "function") {
