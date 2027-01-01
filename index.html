@@ -2703,6 +2703,143 @@ function linkedGoalsHtml(areaName) {
         renderYearly(root);
       });
 
+      const editAreasBtn = document.getElementById("y-edit-areas-btn");
+      if (editAreasBtn) {
+        editAreasBtn.onclick = () => {
+          document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
+
+          const allNames = orderedAreaEntries.orderedAll.map(x => x.area);
+          let draftOrder = [...allNames];
+          const draftHidden = new Set(Array.isArray(y.hiddenAreas) ? y.hiddenAreas : []);
+
+          const backdrop = document.createElement("div");
+          backdrop.className = "dp-modal-backdrop";
+          backdrop.innerHTML = `
+            <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(440px,100%);">
+              <div class="row" style="justify-content:space-between; align-items:center;">
+                <strong>Yearly Goal Areas</strong>
+                <button type="button" class="btn small" id="y-areas-pop-close">✕</button>
+              </div>
+              <div class="muted" style="font-size:12px;">Tick to show on Card 1 &amp; pills · drag <b>☰</b> to reorder.</div>
+              <div id="y-areas-manage-list" style="display:flex; flex-direction:column; gap:6px; max-height:60vh; overflow-y:auto;"></div>
+              <div class="row" style="justify-content:flex-end; gap:8px; margin-top:4px;">
+                <button type="button" class="btn primary small" id="y-areas-pop-save">Save</button>
+              </div>
+            </div>
+          `;
+
+          const listEl = backdrop.querySelector("#y-areas-manage-list");
+          let dragName = null;
+
+          const drawRows = () => {
+            listEl.innerHTML = draftOrder.map(name => {
+              const checked = !draftHidden.has(name) ? "checked" : "";
+              return `
+                <div class="nav-manage-row" data-yaname="${name}" draggable="true">
+                  <input type="checkbox" data-yatick="${name}" ${checked} aria-label="Show ${name}" />
+                  <span style="font-size:13px; font-weight:600;">${name}</span>
+                  <button type="button" class="nav-handle-btn" data-yahandle="${name}" title="Drag to reorder" aria-label="Drag to reorder">☰</button>
+                </div>
+              `;
+            }).join("");
+
+            listEl.querySelectorAll("[data-yatick]").forEach(cb => {
+              cb.onchange = () => {
+                const name = cb.dataset.yatick;
+                if (cb.checked) draftHidden.delete(name);
+                else draftHidden.add(name);
+              };
+            });
+
+            const moveTo = (fromName, targetName) => {
+              if (!fromName || !targetName || fromName === targetName) return;
+              const fromIdx = draftOrder.indexOf(fromName);
+              const toIdx = draftOrder.indexOf(targetName);
+              if (fromIdx < 0 || toIdx < 0) return;
+              draftOrder.splice(fromIdx, 1);
+              draftOrder.splice(toIdx, 0, fromName);
+              drawRows();
+            };
+
+            listEl.querySelectorAll(".nav-manage-row").forEach(row => {
+              const name = row.dataset.yaname;
+              row.ondragstart = e => {
+                dragName = name;
+                row.classList.add("is-dragging");
+                if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+              };
+              row.ondragover = e => {
+                e.preventDefault();
+                if (name !== dragName) row.classList.add("drag-over");
+              };
+              row.ondragleave = () => row.classList.remove("drag-over");
+              row.ondrop = e => {
+                e.preventDefault();
+                row.classList.remove("drag-over");
+                moveTo(dragName, name);
+              };
+              row.ondragend = () => {
+                dragName = null;
+                listEl.querySelectorAll(".nav-manage-row").forEach(r => r.classList.remove("is-dragging", "drag-over"));
+              };
+
+              const handle = row.querySelector("[data-yahandle]");
+              let pointerDragging = false;
+              handle.addEventListener("pointerdown", e => {
+                e.preventDefault();
+                pointerDragging = true;
+                dragName = name;
+                handle.setPointerCapture(e.pointerId);
+                row.classList.add("is-dragging");
+              });
+              handle.addEventListener("pointermove", e => {
+                if (!pointerDragging || !dragName) return;
+                const hitRow = document.elementFromPoint(e.clientX, e.clientY)?.closest(".nav-manage-row");
+                listEl.querySelectorAll(".nav-manage-row").forEach(r => r.classList.remove("drag-over"));
+                if (hitRow && listEl.contains(hitRow) && hitRow.dataset.yaname !== dragName) {
+                  hitRow.classList.add("drag-over");
+                  moveTo(dragName, hitRow.dataset.yaname);
+                  const curRow = listEl.querySelector(`.nav-manage-row[data-yaname="${dragName}"]`);
+                  if (curRow) curRow.classList.add("is-dragging");
+                }
+              });
+              const endPointer = () => {
+                if (!pointerDragging) return;
+                pointerDragging = false;
+                dragName = null;
+                listEl.querySelectorAll(".nav-manage-row").forEach(r => r.classList.remove("is-dragging", "drag-over"));
+              };
+              handle.addEventListener("pointerup", endPointer);
+              handle.addEventListener("pointercancel", endPointer);
+            });
+          };
+
+          drawRows();
+
+          const closePop = () => {
+            document.removeEventListener("keydown", onEsc);
+            backdrop.remove();
+          };
+          const onEsc = ev => { if (ev.key === "Escape") closePop(); };
+          backdrop.addEventListener("click", ev => { if (ev.target === backdrop) closePop(); });
+          document.body.appendChild(backdrop);
+          document.addEventListener("keydown", onEsc);
+
+          backdrop.querySelector("#y-areas-pop-close").onclick = closePop;
+          backdrop.querySelector("#y-areas-pop-save").onclick = () => {
+            y.areaOrder = draftOrder;
+            y.hiddenAreas = Array.from(draftHidden);
+            const nextVisible = draftOrder.filter(name => !draftHidden.has(name));
+            if (nextVisible.length && !nextVisible.includes(y.activeAreaTab)) {
+              y.activeAreaTab = nextVisible[0];
+            }
+            saveModule("yearly");
+            closePop();
+            renderYearly(root);
+          };
+        };
+      }
+
       const newAreaBtn = document.getElementById("y-new-area-btn");
       if (newAreaBtn) {
         newAreaBtn.onclick = () => {
