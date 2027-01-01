@@ -4527,31 +4527,96 @@ function linkedGoalsHtml(areaName) {
 
     function renderPhysical(root) {
       const p = state.physical;
+      const t = state.todo || (state.todo = { date: getLocalDateStr(), tasks: [] });
+      const todayStr = getLocalDateStr();
+      const dateKey = t.date || todayStr;
+      const dayRec = ensureTodoDayRecord(t, dateKey);
+      applyTodoDayRecord(t, dateKey);
+
+      const goalLiters = Number(t.waterGoalLiters) > 0 ? Number(t.waterGoalLiters) : 2.0;
+      const waterLiters = Number(t.waterLiters || 0);
+      const waterPct = Math.min(100, Math.round((waterLiters / goalLiters) * 100));
+      const goalOpen = Boolean(p.waterGoalOpen);
+      const totalCups = Math.max(1, Math.ceil(goalLiters / 0.25));
+      const filledExact = waterLiters / 0.25;
+      const cupsSvg = Array.from({ length: totalCups }, (_, idx) => {
+        const fillRatio = Math.max(0, Math.min(1, filledExact - idx));
+        const waterH = (16 * fillRatio).toFixed(2);
+        const waterY = (19 - 16 * fillRatio).toFixed(2);
+        const clipId = `phCupClip-${idx}`;
+        return `
+          <span class="dp-water-cup" title="Cup ${idx + 1} (250ml)">
+            <svg viewBox="0 0 20 24" width="18" height="22" aria-hidden="true">
+              <defs>
+                <clipPath id="${clipId}">
+                  <polygon points="3,3 17,3 15,21 5,21" />
+                </clipPath>
+              </defs>
+              <polygon points="3,3 17,3 15,21 5,21" fill="rgba(255,255,255,0.55)" stroke="rgba(124,99,130,0.38)" stroke-width="1.3" stroke-linejoin="round" />
+              ${fillRatio > 0 ? `<rect x="2" y="${waterY}" width="16" height="${waterH}" fill="#78C7F5" clip-path="url(#${clipId})" />` : ""}
+              <polygon points="3,3 17,3 15,21 5,21" fill="none" stroke="rgba(124,99,130,0.38)" stroke-width="1.3" stroke-linejoin="round" />
+            </svg>
+          </span>
+        `;
+      }).join("");
+
       const cats = ["All", "Weight Lifting", "Calisthenics", "Yoga", "Cardio"];
       const list = p.category === "All" ? p.exercises : p.exercises.filter(x => x.category === p.category);
       root.innerHTML = `
         <div class="card">
           <h2>Physical Health</h2>
-          <div class="grid-3" style="margin-bottom:12px;">
+          <div class="grid-2" style="margin-bottom:12px; align-items:stretch;">
             <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
-              <h3>Sleep</h3>
-              <div style="font-size:22px; font-weight:700;">${p.sleepHours} hrs</div>
-              <input type="range" min="3" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep" />
-            </div>
-            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
-              <h3>Water</h3>
-              <div style="font-size:22px; font-weight:700;">${p.waterGlasses} glasses · ${p.waterLiters.toFixed(1)}L</div>
-              <div class="row" style="margin-top:8px;">
-                <button class="btn small" id="p-glass">+ Glass</button>
-                <button class="btn small" id="p-half">+ 0.5L</button>
+              <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <h3 style="margin:0;">WATER INTAKE</h3>
+                <button type="button" class="btn small ${goalOpen ? "primary" : ""}" id="ph-water-goal-btn" title="Set daily water goal (L)" aria-label="Set daily water goal (L)" style="padding:4px 7px; display:inline-flex; align-items:center; gap:4px;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                  <span style="font-size:11px;">${goalLiters.toFixed(1)}L</span>
+                </button>
+              </div>
+              ${goalOpen ? `
+                <div class="dp-water-goal-box">
+                  <input type="number" id="ph-water-goal-input" min="0.5" max="10" step="0.1" value="${goalLiters}" />
+                  <span class="muted" style="font-size:11.5px;">L / day</span>
+                  <button type="button" class="btn primary small" id="ph-water-goal-save">Save</button>
+                </div>
+              ` : ""}
+              <div class="dp-water-cups">${cupsSvg}</div>
+              <div class="muted" style="font-size:11px; font-weight:600; margin-bottom:4px;">${waterLiters.toFixed(2).replace(/\.?0+$/, "")} / ${goalLiters.toFixed(1)}L (${waterPct}%)</div>
+              <div class="progress-track" style="height:6px; margin-bottom:8px;"><div class="progress-fill" style="width:${waterPct}%"></div></div>
+              <div class="row" style="gap:6px;">
+                <button class="btn small" id="ph-water-minus-glass" title="Subtract 250ml" aria-label="Subtract 250ml" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                  <span>−</span>
+                  <svg width="12" height="14" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="3,3 17,3 15,21 5,21" /></svg>
+                </button>
+                <button class="btn small" id="ph-water-glass" title="Add 250ml" aria-label="Add 250ml" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                  <span>+</span>
+                  <svg width="12" height="14" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="3,3 17,3 15,21 5,21" /></svg>
+                </button>
+                <button class="btn small" id="ph-water-bottle" title="Add 500ml" aria-label="Add 500ml" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                  <span>+</span>
+                  <svg width="12" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l2 3v13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8l2-3V2z"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                </button>
+                <button class="btn small" id="ph-water-gym" title="Add 1L" aria-label="Add 1L" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                  <span>+</span>
+                  <svg width="13" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v2h-4z"/><rect x="7" y="4" width="10" height="3" rx="1.2"/><path d="M17 5.5c2.2 0 3.5 1.5 3.5 4.2 0 2-.9 3.1-2.5 3.1"/><rect x="6" y="7" width="12" height="14.5" rx="2.2"/></svg>
+                </button>
               </div>
             </div>
-            <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
-              <h3>Food</h3>
-              <textarea id="p-food" placeholder="Meals, pre/post workout, notes...">${p.foodLog || ""}</textarea>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+                <h3>Sleep</h3>
+                <div style="font-size:22px; font-weight:700;">${p.sleepHours} hrs</div>
+                <input type="range" min="3" max="12" step="0.5" value="${p.sleepHours}" id="p-sleep" />
+              </div>
+              <div class="card" style="background:rgba(255,255,255,0.65); margin:0;">
+                <h3>Food</h3>
+                <textarea id="p-food" placeholder="Meals, pre/post workout, notes...">${p.foodLog || ""}</textarea>
+              </div>
             </div>
           </div>
-          <button class="btn primary" id="p-save-vitals">Save Sleep, Water & Food</button>
+          <button class="btn primary" id="p-save-vitals">Save Sleep & Food</button>
         </div>
 
         <div class="card">
@@ -4581,9 +4646,48 @@ function linkedGoalsHtml(areaName) {
           `).join("")}
         </div>
       `;
+      const syncWaterToTodo = (litersDelta, glassesDelta) => {
+        t.waterGlasses = Math.max(0, Number(t.waterGlasses || 0) + glassesDelta);
+        t.waterLiters = Math.max(0, Math.round((Number(t.waterLiters || 0) + litersDelta) * 100) / 100);
+        p.waterGlasses = t.waterGlasses;
+        p.waterLiters = t.waterLiters;
+        snapshotCurrentTodoDay(t, dateKey);
+        dayRec.waterGlasses = t.waterGlasses;
+        dayRec.waterLiters = t.waterLiters;
+        saveModule("todo");
+        saveModule("physical");
+        renderPhysical(root);
+      };
+      const phGoalBtn = document.getElementById("ph-water-goal-btn");
+      if (phGoalBtn) {
+        phGoalBtn.onclick = () => {
+          p.waterGoalOpen = !p.waterGoalOpen;
+          renderPhysical(root);
+          const inp = document.getElementById("ph-water-goal-input");
+          if (inp) inp.focus();
+        };
+      }
+      const phGoalSave = document.getElementById("ph-water-goal-save");
+      if (phGoalSave) {
+        const commitGoal = () => {
+          const val = Number(document.getElementById("ph-water-goal-input")?.value);
+          const nextGoal = val > 0 ? Math.min(10, Math.round(val * 10) / 10) : 2.0;
+          t.waterGoalLiters = nextGoal;
+          dayRec.waterGoalLiters = nextGoal;
+          p.waterGoalOpen = false;
+          snapshotCurrentTodoDay(t, dateKey);
+          saveModule("todo");
+          renderPhysical(root);
+        };
+        phGoalSave.onclick = commitGoal;
+        const inp = document.getElementById("ph-water-goal-input");
+        if (inp) inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); commitGoal(); } };
+      }
+      document.getElementById("ph-water-minus-glass").onclick = () => syncWaterToTodo(-0.25, -1);
+      document.getElementById("ph-water-glass").onclick = () => syncWaterToTodo(0.25, 1);
+      document.getElementById("ph-water-bottle").onclick = () => syncWaterToTodo(0.5, 2);
+      document.getElementById("ph-water-gym").onclick = () => syncWaterToTodo(1.0, 4);
       document.getElementById("p-sleep").oninput = e => { p.sleepHours = Number(e.target.value); renderPhysical(root); };
-      document.getElementById("p-glass").onclick = () => { p.waterGlasses += 1; saveModule("physical"); renderPhysical(root); };
-      document.getElementById("p-half").onclick = () => { p.waterLiters += 0.5; saveModule("physical"); renderPhysical(root); };
       document.getElementById("p-save-vitals").onclick = () => { p.foodLog = document.getElementById("p-food").value; saveModule("physical"); };
       root.querySelectorAll("[data-pcat]").forEach(btn => btn.onclick = () => { p.category = btn.dataset.pcat; renderPhysical(root); });
       document.getElementById("add-ex").onclick = async () => {
