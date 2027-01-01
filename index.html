@@ -71,6 +71,48 @@
       color: var(--text-main);
       font-weight: 600;
     }
+    .nav-manage-row {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) 28px;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(124, 99, 130, 0.18);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .nav-manage-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      box-shadow: none;
+      cursor: pointer;
+    }
+    .nav-handle-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 9px;
+      border: 1px solid rgba(124, 99, 130, 0.2);
+      background: rgba(255, 250, 253, 0.95);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    .nav-handle-btn:active { cursor: grabbing; color: var(--text-main); }
+    .nav-manage-row.is-dragging {
+      opacity: 0.85;
+      background: rgba(201, 154, 216, 0.24);
+      box-shadow: 0 8px 18px rgba(67, 43, 74, 0.16);
+    }
+    .nav-manage-row.drag-over {
+      box-shadow: inset 0 2px 0 var(--accent-1);
+    }
 
     .sidebar-footer {
       margin-top: auto;
@@ -1078,7 +1120,12 @@
 <body>
   <div class="app">
     <aside class="sidebar" aria-label="Primary navigation">
-      <div class="brand">Phuong’s Life Dashboard</div>
+      <div class="brand row" style="justify-content:space-between; align-items:center; gap:6px;">
+        <span>Phuong’s Life Dashboard</span>
+        <button type="button" class="btn small" id="btn-nav-manage" title="Manage & reorder tabs" aria-label="Manage & reorder tabs" style="width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+      </div>
       <div id="nav-desktop"></div>
       <div class="sidebar-footer">
         <button class="btn" id="btn-export">Export JSON</button>
@@ -1394,7 +1441,174 @@
     };
 
     let activeTab = "todo";
+    let navOrder = NAV_ITEMS.map(x => x.id);
+    let navHidden = [];
     const state = {};
+
+    function getOrderedNavItems() {
+      const map = new Map(NAV_ITEMS.map(x => [x.id, x]));
+      const list = navOrder.map(id => map.get(id)).filter(Boolean);
+      NAV_ITEMS.forEach(item => {
+        if (!list.some(x => x.id === item.id)) list.push(item);
+      });
+      return list;
+    }
+
+    function getVisibleNavItems() {
+      const ordered = getOrderedNavItems();
+      const hiddenSet = new Set(navHidden);
+      const visible = ordered.filter(item => !hiddenSet.has(item.id));
+      return visible.length ? visible : [ordered[0]];
+    }
+
+    async function loadNavOrder() {
+      const savedOrder = await StorageAdapter.get("nav_order", null);
+      if (Array.isArray(savedOrder) && savedOrder.length) navOrder = savedOrder;
+      const savedHidden = await StorageAdapter.get("nav_hidden", null);
+      if (Array.isArray(savedHidden)) navHidden = savedHidden;
+    }
+
+    async function saveNavConfig() {
+      navOrder = getOrderedNavItems().map(x => x.id);
+      await StorageAdapter.set("nav_order", navOrder);
+      await StorageAdapter.set("nav_hidden", navHidden);
+      setStatus(`Saved tabs (${new Date().toLocaleTimeString("en-US")}).`);
+    }
+
+    function openNavManageModal() {
+      document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
+
+      let draftOrder = getOrderedNavItems().map(x => x.id);
+      const draftHidden = new Set(navHidden);
+      const itemMap = new Map(NAV_ITEMS.map(x => [x.id, x]));
+
+      const backdrop = document.createElement("div");
+      backdrop.className = "dp-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(440px,100%);">
+          <div class="row" style="justify-content:space-between; align-items:center;">
+            <strong>Sidebar Tabs</strong>
+            <button type="button" class="btn small" id="nav-pop-close">✕</button>
+          </div>
+          <div class="muted" style="font-size:12px;">Tick to show on the left · drag <b>☰</b> to reorder.</div>
+          <div id="nav-manage-list" style="display:flex; flex-direction:column; gap:6px; max-height:60vh; overflow-y:auto;"></div>
+          <div class="row" style="justify-content:flex-end; gap:8px; margin-top:4px;">
+            <button type="button" class="btn primary small" id="nav-pop-save">Save</button>
+          </div>
+        </div>
+      `;
+
+      const listEl = backdrop.querySelector("#nav-manage-list");
+      let dragId = null;
+
+      const drawRows = () => {
+        listEl.innerHTML = draftOrder.map(id => {
+          const item = itemMap.get(id);
+          if (!item) return "";
+          const checked = !draftHidden.has(id) ? "checked" : "";
+          return `
+            <div class="nav-manage-row" data-nid="${id}" draggable="true">
+              <input type="checkbox" data-ntick="${id}" ${checked} aria-label="Show ${item.label}" />
+              <span style="font-size:13px; font-weight:600;">${item.label}</span>
+              <button type="button" class="nav-handle-btn" data-nhandle="${id}" title="Drag to reorder" aria-label="Drag to reorder">☰</button>
+            </div>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll("[data-ntick]").forEach(cb => {
+          cb.onchange = () => {
+            const id = cb.dataset.ntick;
+            if (cb.checked) draftHidden.delete(id);
+            else draftHidden.add(id);
+          };
+        });
+
+        const moveTo = (fromId, targetId) => {
+          if (!fromId || !targetId || fromId === targetId) return;
+          const fromIdx = draftOrder.indexOf(fromId);
+          const toIdx = draftOrder.indexOf(targetId);
+          if (fromIdx < 0 || toIdx < 0) return;
+          draftOrder.splice(fromIdx, 1);
+          draftOrder.splice(toIdx, 0, fromId);
+          drawRows();
+        };
+
+        listEl.querySelectorAll(".nav-manage-row").forEach(row => {
+          const id = row.dataset.nid;
+          row.ondragstart = e => {
+            dragId = id;
+            row.classList.add("is-dragging");
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+          };
+          row.ondragover = e => {
+            e.preventDefault();
+            if (id !== dragId) row.classList.add("drag-over");
+          };
+          row.ondragleave = () => row.classList.remove("drag-over");
+          row.ondrop = e => {
+            e.preventDefault();
+            row.classList.remove("drag-over");
+            moveTo(dragId, id);
+          };
+          row.ondragend = () => {
+            dragId = null;
+            listEl.querySelectorAll(".nav-manage-row").forEach(r => r.classList.remove("is-dragging", "drag-over"));
+          };
+
+          const handle = row.querySelector("[data-nhandle]");
+          let pointerDragging = false;
+          handle.addEventListener("pointerdown", e => {
+            e.preventDefault();
+            pointerDragging = true;
+            dragId = id;
+            handle.setPointerCapture(e.pointerId);
+            row.classList.add("is-dragging");
+          });
+          handle.addEventListener("pointermove", e => {
+            if (!pointerDragging || !dragId) return;
+            const hitRow = document.elementFromPoint(e.clientX, e.clientY)?.closest(".nav-manage-row");
+            listEl.querySelectorAll(".nav-manage-row").forEach(r => r.classList.remove("drag-over"));
+            if (hitRow && listEl.contains(hitRow) && hitRow.dataset.nid !== dragId) {
+              hitRow.classList.add("drag-over");
+              moveTo(dragId, hitRow.dataset.nid);
+              const curRow = listEl.querySelector(`.nav-manage-row[data-nid="${dragId}"]`);
+              if (curRow) curRow.classList.add("is-dragging");
+            }
+          });
+          const endPointer = () => {
+            if (!pointerDragging) return;
+            pointerDragging = false;
+            dragId = null;
+            listEl.querySelectorAll(".nav-manage-row").forEach(r => r.classList.remove("is-dragging", "drag-over"));
+          };
+          handle.addEventListener("pointerup", endPointer);
+          handle.addEventListener("pointercancel", endPointer);
+        });
+      };
+
+      drawRows();
+
+      const closePop = () => {
+        document.removeEventListener("keydown", onEsc);
+        backdrop.remove();
+      };
+      const onEsc = ev => { if (ev.key === "Escape") closePop(); };
+      backdrop.addEventListener("click", ev => { if (ev.target === backdrop) closePop(); });
+      document.body.appendChild(backdrop);
+      document.addEventListener("keydown", onEsc);
+
+      backdrop.querySelector("#nav-pop-close").onclick = closePop;
+      backdrop.querySelector("#nav-pop-save").onclick = async () => {
+        navOrder = draftOrder;
+        navHidden = Array.from(draftHidden);
+        const visible = getVisibleNavItems();
+        if (!visible.some(x => x.id === activeTab)) activeTab = visible[0].id;
+        await saveNavConfig();
+        closePop();
+        renderNav();
+        renderView();
+      };
+    }
 
     async function loadAllState() {
       for (const item of NAV_ITEMS) {
@@ -1520,14 +1734,17 @@
       };
     }
     function renderNav() {
-      const html = NAV_ITEMS.map(item =>
-        `<button class="nav-btn ${item.id === activeTab ? "active" : ""}" data-tab="${item.id}">${item.label}</button>`
+      const visible = getVisibleNavItems();
+      const html = visible.map(item =>
+        `<button type="button" class="nav-btn ${item.id === activeTab ? "active" : ""}" data-tab="${item.id}">${item.label}</button>`
       ).join("");
       document.getElementById("nav-desktop").innerHTML = html;
       document.getElementById("nav-mobile").innerHTML = html;
       document.querySelectorAll(".nav-btn").forEach(btn => {
         btn.onclick = () => { activeTab = btn.dataset.tab; renderNav(); renderView(); };
       });
+      const manageBtn = document.getElementById("btn-nav-manage");
+      if (manageBtn) manageBtn.onclick = openNavManageModal;
     }
 
     function setStatus(msg) { document.getElementById("storage-status").textContent = msg; }
@@ -4823,6 +5040,7 @@ function linkedGoalsHtml(areaName) {
     (async () => {
       await StorageAdapter.init();
       await loadAllState();
+      await loadNavOrder();
       renderNav();
       renderView();
       bindBackupActions();
