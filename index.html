@@ -1733,9 +1733,23 @@ function linkedGoalsHtml(areaName) {
               </p>
             </div>
             <div class="row" style="gap:6px;">
-              <span class="pill">Current: ${curStats.count}d</span>
-              <span class="pill ${r.comparePrev ? "active" : ""}">Previous: ${prevStats.count}d</span>
-            </div>
+                        <button class="btn small" id="dp-water-minus-glass" title="Subtract 250ml" aria-label="Subtract 250ml" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                          <span>−</span>
+                          <svg width="12" height="14" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="3,3 17,3 15,21 5,21" /></svg>
+                        </button>
+                        <button class="btn small" id="dp-water-glass" title="Add 250ml" aria-label="Add 250ml" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                          <span>+</span>
+                          <svg width="12" height="14" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="3,3 17,3 15,21 5,21" /></svg>
+                        </button>
+                        <button class="btn small" id="dp-water-bottle" title="Add 500ml" aria-label="Add 500ml" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                          <span>+</span>
+                          <svg width="12" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l2 3v13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8l2-3V2z"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                        </button>
+                        <button class="btn small" id="dp-water-gym" title="Add 1L" aria-label="Add 1L" style="display:inline-flex; align-items:center; gap:3px; padding:5px 8px;">
+                          <span>+</span>
+                          <svg width="13" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v2h-4z"/><rect x="7" y="4" width="10" height="3" rx="1.2"/><path d="M17 5.5c2.2 0 3.5 1.5 3.5 4.2 0 2-.9 3.1-2.5 3.1"/><rect x="6" y="7" width="12" height="14.5" rx="2.2"/></svg>
+                        </button>
+                      </div>
           </div>
 
           <div class="radar-box" style="margin-top:14px;">
@@ -3267,18 +3281,16 @@ function linkedGoalsHtml(areaName) {
         const inp = document.getElementById("dp-water-goal-input");
         if (inp) inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); commitWaterGoal(); } };
       }
-      document.getElementById("dp-water-glass").onclick = () => {
-        t.waterGlasses += 1;
-        t.waterLiters = Math.round((t.waterLiters + 0.25) * 100) / 100;
+      const addWater = (liters, glasses) => {
+        t.waterGlasses = Math.max(0, (t.waterGlasses || 0) + glasses);
+        t.waterLiters = Math.max(0, Math.round(((t.waterLiters || 0) + liters) * 100) / 100);
         saveModule("todo");
         renderTodo(root);
       };
-      document.getElementById("dp-water-half").onclick = () => {
-        t.waterGlasses += 2;
-        t.waterLiters = Math.round((t.waterLiters + 0.5) * 100) / 100;
-        saveModule("todo");
-        renderTodo(root);
-      };
+      document.getElementById("dp-water-minus-glass").onclick = () => addWater(-0.25, -1);
+      document.getElementById("dp-water-glass").onclick = () => addWater(0.25, 1);
+      document.getElementById("dp-water-bottle").onclick = () => addWater(0.5, 2);
+      document.getElementById("dp-water-gym").onclick = () => addWater(1.0, 4);
       const openQuoteModal = (mode = "add") => {
         document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
         const backdrop = document.createElement("div");
