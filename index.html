@@ -2836,8 +2836,11 @@ function linkedGoalsHtml(areaName) {
             <button class="btn primary" id="y-goal-add">+ Add</button>
           </div>
           ${areaGoals.map(g => `
-            <div class="list-item">
-              <label class="row"><input type="checkbox" ${g.done ? "checked" : ""} data-ygid="${g.id}" style="width:auto;" /> <span>${g.title}</span></label>
+            <div class="list-item" style="align-items:center;">
+              <label class="row" style="flex:1; min-width:0; gap:8px; align-items:center;">
+                <input type="checkbox" ${g.done ? "checked" : ""} data-ygid="${g.id}" style="width:auto; flex-shrink:0;" />
+                <span data-ygedit="${g.id}" title="Click to edit" style="font-size:12px; line-height:1.4; cursor:pointer; text-decoration:${g.done ? "line-through" : "none"}; opacity:${g.done ? 0.65 : 1}; flex:1; min-width:0;">${g.title}</span>
+              </label>
               <button class="btn small danger" data-ygdel="${g.id}">Delete</button>
             </div>
           `).join("") || `<p class="muted">No goals in ${displayLabel} for ${y.activeYear} yet.</p>`}
@@ -3162,6 +3165,50 @@ function linkedGoalsHtml(areaName) {
         const item = yrData.goals.find(x => x.id === Number(cb.dataset.ygid));
         if (item) { item.done = cb.checked; saveModule("yearly"); }
       });
+      root.querySelectorAll("[data-ygedit]").forEach(span => {
+        span.onclick = e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const goalId = Number(span.dataset.ygedit);
+          const item = yrData.goals.find(x => x.id === goalId);
+          if (!item) return;
+
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.value = item.title || "";
+          inp.style.cssText = "font-size:12px; padding:4px 8px; height:28px; flex:1; min-width:0;";
+
+          let committed = false;
+          const finish = save => {
+            if (committed) return;
+            committed = true;
+            if (save) {
+              const nextTitle = inp.value.trim();
+              if (nextTitle && nextTitle !== item.title) {
+                item.title = nextTitle;
+                saveModule("yearly");
+              }
+            }
+            renderYearly(root);
+          };
+
+          inp.onkeydown = ev => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              finish(true);
+            } else if (ev.key === "Escape") {
+              ev.preventDefault();
+              finish(false);
+            }
+          };
+          inp.onblur = () => finish(true);
+
+          span.replaceWith(inp);
+          inp.focus();
+          inp.select();
+        };
+      });
+
       root.querySelectorAll("[data-ygdel]").forEach(btn => btn.onclick = () => {
         yrData.goals = yrData.goals.filter(x => x.id !== Number(btn.dataset.ygdel));
         saveModule("yearly");
