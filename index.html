@@ -4756,8 +4756,39 @@ function linkedGoalsHtml(areaName) {
       bindPctUpdate("[data-bpprog]", "paperProgress", "num");
       bindPctUpdate("[data-badur]", "audioDuration", "str");
       bindPctUpdate("[data-baprog]", "audioProgress", "str");
-    }
 
+      if (window.__readingOutsideTagClickHandler) {
+        document.removeEventListener("click", window.__readingOutsideTagClickHandler);
+      }
+      window.__readingOutsideTagClickHandler = ev => {
+        if (activeTab !== "reading") return;
+        const target = ev.target;
+        if (!target || !(target instanceof Element)) return;
+
+        const clickedNewTag = Boolean(target.closest("#new-book-tag-btn, #new-book-tag-pop"));
+        const clickedBookTag = Boolean(target.closest("[data-btagbtn], [data-btagpop]"));
+        const clickedFilterTag = Boolean(target.closest("#reading-filter-tag-btn, #reading-filter-tag-pop"));
+
+        let changed = false;
+        if (!clickedNewTag && r.newTagPopOpen) {
+          r.newTagPopOpen = false;
+          changed = true;
+        }
+        if (!clickedBookTag && r.openTagBookId !== null && r.openTagBookId !== undefined) {
+          r.openTagBookId = null;
+          changed = true;
+        }
+        if (!clickedFilterTag && r.filterTagPopOpen) {
+          r.filterTagPopOpen = false;
+          changed = true;
+        }
+        if (changed) {
+          const curRoot = document.getElementById("view-root");
+          if (curRoot) renderReading(curRoot);
+        }
+      };
+      document.addEventListener("click", window.__readingOutsideTagClickHandler);
+    }
     function renderSpiritual(root) {
       const s = state.spiritual;
       const deckOptions = s.decks.map(d => `<option value="${d}">${d}</option>`).join("");
