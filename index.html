@@ -2638,8 +2638,10 @@ function linkedGoalsHtml(areaName) {
       const refreshRadar = () => {
         const box = document.getElementById("yearly-radar-box");
         if (box) {
-          box.innerHTML = radarSvg(y.areas.map((a, i) => `${i + 1}. ${a.split(" ")[0]}`), yrData.scores)
-            .replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"');
+          box.innerHTML = radarSvg(
+            visibleAreas.map((item, i) => `${i + 1}. ${item.area.split(" ")[0]}`),
+            visibleAreas.map(item => Number(yrData.scores?.[item.idx] ?? 5))
+          ).replace('style="max-width:380px;"', 'style="width:100%; max-width:520px; height:auto;"');
         }
       };
 
