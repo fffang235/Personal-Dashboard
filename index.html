@@ -4554,13 +4554,13 @@ function linkedGoalsHtml(areaName) {
       if (!p.byDate[activeDate] || typeof p.byDate[activeDate] !== "object") {
         const isToday = activeDate === todayStr;
         p.byDate[activeDate] = {
-          sleepHours: isToday ? Number(p.sleepHours ?? 7.5) : 7.5,
+          sleepHours: isToday ? Number(p.sleepHours ?? 0) : 0,
           meals: isToday && Array.isArray(p.meals) ? structuredClone(p.meals) : []
         };
       }
       const pDay = p.byDate[activeDate];
       if (!Array.isArray(pDay.meals)) pDay.meals = [];
-      if (typeof pDay.sleepHours !== "number") pDay.sleepHours = 7.5;
+      if (typeof pDay.sleepHours !== "number") pDay.sleepHours = 0;
       if (activeDate === todayStr) {
         p.sleepHours = pDay.sleepHours;
         p.meals = pDay.meals;
