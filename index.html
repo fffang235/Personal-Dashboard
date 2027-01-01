@@ -1733,10 +1733,9 @@ function linkedGoalsHtml(areaName) {
               </p>
             </div>
             <div class="row" style="gap:6px;">
-                        <button class="btn small" id="dp-water-glass">+ Glass</button>
-                        <button class="btn small" id="dp-water-bottle">+ Bottle</button>
-                        <button class="btn small" id="dp-water-gym">+ Gym Bottle</button>
-                      </div>
+              <span class="pill">Current: ${curStats.count}d</span>
+              <span class="pill ${r.comparePrev ? "active" : ""}">Previous: ${prevStats.count}d</span>
+            </div>
           </div>
 
           <div class="radar-box" style="margin-top:14px;">
@@ -3268,15 +3267,17 @@ function linkedGoalsHtml(areaName) {
         const inp = document.getElementById("dp-water-goal-input");
         if (inp) inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); commitWaterGoal(); } };
       }
-      const addWater = (liters, glasses) => {
-        t.waterGlasses = (t.waterGlasses || 0) + glasses;
-        t.waterLiters = Math.round(((t.waterLiters || 0) + liters) * 100) / 100;
+      document.getElementById("dp-water-glass").onclick = () => {
+        t.waterGlasses += 1;
+        t.waterLiters = Math.round((t.waterLiters + 0.25) * 100) / 100;
         saveModule("todo");
         renderTodo(root);
       };
-      document.getElementById("dp-water-glass").onclick = () => addWater(0.25, 1);
-      document.getElementById("dp-water-bottle").onclick = () => addWater(0.5, 2);
-      document.getElementById("dp-water-gym").onclick = () => addWater(1.0, 4);
+      document.getElementById("dp-water-half").onclick = () => {
+        t.waterGlasses += 2;
+        t.waterLiters = Math.round((t.waterLiters + 0.5) * 100) / 100;
+        saveModule("todo");
+        renderTodo(root);
       };
       const openQuoteModal = (mode = "add") => {
         document.querySelectorAll(".dp-modal-backdrop").forEach(el => el.remove());
