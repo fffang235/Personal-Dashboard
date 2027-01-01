@@ -2691,7 +2691,18 @@ function linkedGoalsHtml(areaName) {
                       </div>
                     ` : ""}
 
-                    <div class="muted" style="font-size:12px;">Completed: <b>${t.pomoDone}</b></div>
+                    ${(() => {
+                      const focusMin = Number(t.pomoStats?.focusMinutes || 0);
+                      const fh = Math.floor(focusMin / 60);
+                      const fm = focusMin % 60;
+                      const focusLabel = fh > 0 ? (fm > 0 ? `${fh}h ${fm}m` : `${fh}h`) : `${fm}m`;
+                      return `
+                        <div class="row" style="justify-content:center; align-items:center; gap:6px; font-size:12px;">
+                          <span class="muted">Completed: <b>${focusLabel}</b></span>
+                          <button type="button" class="btn small" id="dp-pomo-add-25" title="Add 25m focus session" style="padding:2px 7px; font-size:11px;">+1</button>
+                        </div>
+                      `;
+                    })()}
                   </div>
                 `;
               })()}
@@ -3227,6 +3238,17 @@ function linkedGoalsHtml(areaName) {
           ? t.pomoStats
           : { focusMinutes: (t.pomoDone || 0) * 25, focusSessions: t.pomoDone || 0, restMinutes: 0, restSessions: 0 };
       };
+      const add25Btn = document.getElementById("dp-pomo-add-25");
+      if (add25Btn) {
+        add25Btn.onclick = () => {
+          ensurePomoStats();
+          t.pomoDone = Number(t.pomoDone || 0) + 1;
+          t.pomoStats.focusSessions = Number(t.pomoStats.focusSessions || 0) + 1;
+          t.pomoStats.focusMinutes = Number(t.pomoStats.focusMinutes || 0) + 25;
+          saveModule("todo");
+          renderTodo(root);
+        };
+      }
       document.getElementById("dp-pomo-skip").onclick = () => {
         ensurePomoStats();
         const totalSec = dpTotalSec || (dpMode === "rest" ? 5 * 60 : 25 * 60);
