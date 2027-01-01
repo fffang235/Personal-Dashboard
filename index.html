@@ -3082,13 +3082,16 @@ function linkedGoalsHtml(areaName) {
                 <strong>New Yearly Goal Area</strong>
                 <button type="button" class="btn small" id="y-area-close">✕</button>
               </div>
-              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
-                Goal / Area Name
-                <input type="text" id="y-area-name-input" placeholder="e.g. Side Project, Reading, Health..." />
+             <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                Big Goals
+                <input type="text" id="y-area-name-input" list="y-big-goals-datalist" placeholder="Choose your Main Goal" />
+                <datalist id="y-big-goals-datalist">
+                  ${y.areas.map(area => `<option value="${String(area).replace(/"/g, "&quot;")}"></option>`).join("")}
+                </datalist>
               </label>
               <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
-                First Goal (optional)
-                <input type="text" id="y-area-first-goal" placeholder="Add an initial goal item..." />
+                Small Goals
+                <input type="text" id="y-area-first-goal" placeholder="Break it down into smaller, specific steps..." />
               </label>
               <div class="row" style="justify-content:flex-end; gap:8px; margin-top:4px;">
                 <button type="button" class="btn primary small" id="y-area-save">Add</button>
