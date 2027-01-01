@@ -839,18 +839,6 @@
       stroke: rgba(124, 99, 130, 0.14);
       stroke-width: 5.5;
     }
-    .dp-pomo-ticks line {
-      stroke: rgba(124, 99, 130, 0.24);
-      stroke-linecap: round;
-    }
-    .dp-pomo-ticks line.is-hour {
-      stroke: rgba(74, 53, 80, 0.52);
-      stroke-width: 1.8;
-    }
-    .dp-pomo-ticks line.is-minute {
-      stroke: rgba(124, 99, 130, 0.24);
-      stroke-width: 1;
-    }
     .dp-pomo-arc {
       fill: none;
       stroke: url(#dpPomoGrad);
@@ -2460,19 +2448,10 @@ function linkedGoalsHtml(areaName) {
                 const totalSec = dpTotalSec || (dpMode === "rest" ? 5 * 60 : 25 * 60);
                 const r = 76;
                 const circ = 2 * Math.PI * r;
-                const elapsedRatio = 1 - Math.max(0, Math.min(1, dpSecLeft / totalSec));
-                const dashOffset = circ * (1 - elapsedRatio);
-                const ticksSvg = Array.from({ length: 60 }, (_, i) => {
-                  const isHour = i % 5 === 0;
-                  const ang = (i * 6 * Math.PI) / 180;
-                  const rOuter = 86;
-                  const rInner = isHour ? 78 : 82.5;
-                  const x1 = (90 + rInner * Math.sin(ang)).toFixed(2);
-                  const y1 = (90 - rInner * Math.cos(ang)).toFixed(2);
-                  const x2 = (90 + rOuter * Math.sin(ang)).toFixed(2);
-                  const y2 = (90 - rOuter * Math.cos(ang)).toFixed(2);
-                  return `<line class="${isHour ? "is-hour" : "is-minute"}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
-                }).join("");
+                const ratio = Math.max(0, Math.min(1, dpSecLeft / totalSec));
+                const dashOffset = circ * (1 - ratio);
+                const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
                 return `
                   <div class="dp-pomo-wrap">
                     <div class="dp-pomo-stage">
@@ -2497,7 +2476,6 @@ function linkedGoalsHtml(areaName) {
                               <stop offset="100%" stop-color="#E3A7C4" />
                             </linearGradient>
                           </defs>
-                          <g class="dp-pomo-ticks">${ticksSvg}</g>
                           <circle class="dp-pomo-track" cx="90" cy="90" r="${r}" />
                           <circle class="dp-pomo-arc" id="dp-pomo-arc" cx="90" cy="90" r="${r}"
                             stroke-dasharray="${circ.toFixed(2)}"
@@ -2988,8 +2966,8 @@ function linkedGoalsHtml(areaName) {
           if (arc) {
             const totalSec = dpTotalSec || (dpMode === "rest" ? 5 * 60 : 25 * 60);
             const circ = 2 * Math.PI * 76;
-            const elapsedRatio = 1 - Math.max(0, Math.min(1, dpSecLeft / totalSec));
-            arc.setAttribute("stroke-dashoffset", (circ * (1 - elapsedRatio)).toFixed(2));
+            const ratio = Math.max(0, Math.min(1, dpSecLeft / totalSec));
+            arc.setAttribute("stroke-dashoffset", (circ * (1 - ratio)).toFixed(2));
           }
         }, 1000);
         renderTodo(root);
