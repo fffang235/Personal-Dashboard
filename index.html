@@ -3077,23 +3077,28 @@ function linkedGoalsHtml(areaName) {
           const backdrop = document.createElement("div");
           backdrop.className = "dp-modal-backdrop";
           backdrop.innerHTML = `
-            <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(460px,100%);">
-              <div class="row" style="justify-content:space-between; align-items:center;">
-                <strong>New Yearly Goal Area</strong>
-                <button type="button" class="btn small" id="y-area-close">✕</button>
+            <div class="dp-modal-card" role="dialog" aria-modal="true" style="width:min(480px,100%); max-height:90vh; min-height:290px; justify-content:space-between;">
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="row" style="justify-content:space-between; align-items:center;">
+                  <strong>New Yearly Goal Area</strong>
+                  <button type="button" class="btn small" id="y-area-close">✕</button>
+                </div>
+                <label class="muted" style="display:flex; flex-direction:column; gap:5px; font-size:12px;">
+                  Big Goals
+                  <select id="y-area-name-input" style="padding:10px 12px;">
+                    <option value="" disabled selected>Choose your Main Goal</option>
+                    ${y.areas.map(area => {
+                      const esc = String(area).replace(/"/g, "&quot;");
+                      return `<option value="${esc}" ${area === activeArea ? "selected" : ""}>${esc}</option>`;
+                    }).join("")}
+                  </select>
+                </label>
+                <label class="muted" style="display:flex; flex-direction:column; gap:5px; font-size:12px;">
+                  Small Goals
+                  <input type="text" id="y-area-first-goal" placeholder="Break it down into smaller, specific steps..." />
+                </label>
               </div>
-             <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
-                Big Goals
-                <input type="text" id="y-area-name-input" list="y-big-goals-datalist" placeholder="Choose your Main Goal" />
-                <datalist id="y-big-goals-datalist">
-                  ${y.areas.map(area => `<option value="${String(area).replace(/"/g, "&quot;")}"></option>`).join("")}
-                </datalist>
-              </label>
-              <label class="muted" style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
-                Small Goals
-                <input type="text" id="y-area-first-goal" placeholder="Break it down into smaller, specific steps..." />
-              </label>
-              <div class="row" style="justify-content:flex-end; gap:8px; margin-top:4px;">
+              <div class="row" style="justify-content:flex-end; gap:8px; margin-top:12px;">
                 <button type="button" class="btn primary small" id="y-area-save">Add</button>
               </div>
             </div>
@@ -3110,7 +3115,7 @@ function linkedGoalsHtml(areaName) {
 
           const nameInp = backdrop.querySelector("#y-area-name-input");
           const goalInp = backdrop.querySelector("#y-area-first-goal");
-          if (nameInp) nameInp.focus();
+          if (goalInp) goalInp.focus();
 
           const commitNewArea = () => {
             const cleanName = (nameInp?.value || "").trim();
