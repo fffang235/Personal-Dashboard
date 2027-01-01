@@ -3587,16 +3587,21 @@ function linkedGoalsHtml(areaName) {
                 <h3 style="margin:0;">TODAY'S CHECKLIST</h3>
                 <button type="button" class="btn primary small" id="dp-open-tasks-modal" title="Add tasks">+</button>
               </div>
-              ${t.tasks.map(task => `
-                <div class="list-item" style="padding:8px 10px;">
-                  <label class="row" style="gap:6px; flex:1; min-width:0;">
-                    <input type="checkbox" ${task.done ? "checked" : ""} data-dtid="${task.id}" style="width:auto;" />
-                    <span data-dtedit="${task.id}" style="font-size:12px; cursor:pointer; text-decoration:${task.done ? "line-through" : "none"}; opacity:${task.done ? 0.6 : 1};">${task.title}</span>
-                  </label>
-                  <button class="btn small danger" data-dtdel="${task.id}">✕</button>
-                </div>
-              `).join("") || `<p class="muted">No tasks yet. Click + to add.</p>`}
-
+              ${(() => {
+                const viewDate = t.date || todayStr;
+                const dayTasks = t.tasks.filter(x =>
+                  x.done ? (x.completedDate === viewDate) : ((x.date || todayStr) === viewDate)
+                );
+                return dayTasks.map(task => `
+                  <div class="list-item" style="padding:8px 10px;">
+                    <label class="row" style="gap:6px; flex:1; min-width:0;">
+                      <input type="checkbox" ${task.done ? "checked" : ""} data-dtid="${task.id}" style="width:auto;" />
+                      <span data-dtedit="${task.id}" style="font-size:12px; cursor:pointer; text-decoration:${task.done ? "line-through" : "none"}; opacity:${task.done ? 0.6 : 1};">${task.title}</span>
+                    </label>
+                    <button class="btn small danger" data-dtdel="${task.id}">✕</button>
+                  </div>
+                `).join("") || `<p class="muted">No tasks yet. Click + to add.</p>`;
+              })()}
               <hr class="dp-divider" />
 
               <h3 style="margin-bottom:8px;">POMODORO</h3>
@@ -4048,7 +4053,19 @@ function linkedGoalsHtml(areaName) {
       };
       root.querySelectorAll("[data-dtid]").forEach(cb => cb.onchange = () => {
         const item = t.tasks.find(x => x.id === Number(cb.dataset.dtid));
-        if (item) { item.done = cb.checked; saveModule("todo"); renderTodo(root); }
+        if (item) {
+          item.done = cb.checked;
+          if (cb.checked) {
+            const now = new Date();
+            item.completedAt = now.toISOString();
+            item.completedDate = getLocalDateStr(now);
+          } else {
+            item.completedAt = "";
+            item.completedDate = "";
+          }
+          saveModule("todo");
+          renderTodo(root);
+        }
       });
       const openEditModal = taskId => {
         const task = t.tasks.find(x => x.id === taskId);
@@ -4138,6 +4155,20 @@ function linkedGoalsHtml(areaName) {
               </label>
             </div>
             <input type="text" id="dp-e-others" value="${String(task.others || "").replace(/"/g, "&quot;")}" placeholder="Others (note / URL)..." />
+            ${(() => {
+              if (!task.done || !task.completedAt) return "";
+              const dt = new Date(task.completedAt);
+              if (Number.isNaN(dt.getTime())) return "";
+              const dd = String(dt.getDate()).padStart(2, "0");
+              const mm = String(dt.getMonth() + 1).padStart(2, "0");
+              const yyyy = dt.getFullYear();
+              let h = dt.getHours();
+              const ampm = h >= 12 ? "pm" : "am";
+              h = h % 12 || 12;
+              const hh = String(h).padStart(2, "0");
+              const min = String(dt.getMinutes()).padStart(2, "0");
+              return `<div class="muted" style="font-size:11.5px; font-weight:600;">Completed at ${dd}/${mm}/${yyyy} ${hh}:${min}${ampm}</div>`;
+            })()}
             <div class="muted" style="font-size:11px;">Click outside or press Esc to auto-save.</div>
           </div>
         `;
