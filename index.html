@@ -874,6 +874,35 @@
         width: 28px !important;
         height: 28px !important;
       }
+      .card-inner:has([data-btitle]) > .row {
+        flex-wrap: wrap !important;
+      }
+      .card-inner:has([data-btitle]) > .row > div:first-child {
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+      }
+      .book-edit-row-main {
+        grid-template-columns: 1fr !important;
+        gap: 6px !important;
+      }
+      .book-edit-series-track {
+        grid-template-columns: minmax(0, 1fr) 76px !important;
+      }
+      .book-edit-series-track [data-btrack] {
+        text-align: right;
+      }
+      .card-inner:has([data-btitle]) > .row > div:last-child {
+        width: 100%;
+        align-items: stretch !important;
+      }
+      .card-inner:has([data-btitle]) > .row > div:last-child > .row:last-child {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        width: 100%;
+      }
+      .card-inner:has([data-btitle]) > .row > div:last-child [data-bstatus] {
+        width: 100% !important;
+      }
     }
     .dp-task-row {
       display: flex;
@@ -5601,14 +5630,16 @@ function linkedGoalsHtml(areaName) {
               <div class="card card-inner" style="margin-bottom:12px; position:relative; z-index:${isTagPopOpen ? "220" : "1"};">
                 <div class="row" style="justify-content:space-between; align-items:flex-start; flex-wrap:nowrap; gap:8px; margin-bottom:${showDetails ? "10px" : "0"};">
                   <div style="flex:1 1 auto; min-width:0;">
-                    ${isEditing ? `
-                      <div class="grid-2" style="gap:8px; margin-bottom:6px;">
-                        <input type="text" value="${b.title || ""}" placeholder="Book Title" data-btitle="${b.id}" />
-                        <input type="text" value="${b.author || ""}" placeholder="Author" data-bauthor="${b.id}" />
-                      </div>
-                      <div style="display:grid; grid-template-columns:minmax(0, 1fr) 76px; gap:8px;">
-                        <input type="text" value="${b.series || ""}" placeholder="Series" data-bseries="${b.id}" />
-                        <input type="text" value="${cleanTrack}" placeholder="Track #" data-btrack="${b.id}" />
+                   ${isEditing ? `
+                      <div class="book-edit-fields">
+                        <div class="book-edit-row-main grid-2" style="gap:8px; margin-bottom:6px;">
+                          <input type="text" value="${b.title || ""}" placeholder="Book Title" data-btitle="${b.id}" />
+                          <input type="text" value="${b.author || ""}" placeholder="Author" data-bauthor="${b.id}" />
+                        </div>
+                        <div class="book-edit-series-track" style="display:grid; grid-template-columns:minmax(0, 1fr) 76px; gap:8px;">
+                          <input type="text" value="${b.series || ""}" placeholder="Series" data-bseries="${b.id}" />
+                          <input type="text" value="${cleanTrack}" placeholder="Track #" data-btrack="${b.id}" />
+                        </div>
                       </div>
                     ` : `
                       <b style="font-size:14px;">${b.title}</b>
