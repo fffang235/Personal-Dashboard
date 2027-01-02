@@ -5565,8 +5565,8 @@ function linkedGoalsHtml(areaName) {
             const isTagPopOpen = r.openTagBookId === b.id;
             return `
               <div class="card card-inner" style="margin-bottom:12px; position:relative; z-index:${isTagPopOpen ? "220" : "1"};">
-                <div class="row" style="justify-content:space-between; align-items:flex-start; margin-bottom:${showDetails ? "10px" : "0"};">
-                  <div style="flex:1; min-width:220px;">
+                <div class="row" style="justify-content:space-between; align-items:flex-start; flex-wrap:nowrap; gap:8px; margin-bottom:${showDetails ? "10px" : "0"};">
+                  <div style="flex:1 1 auto; min-width:0;">
                     ${isEditing ? `
                       <div class="grid-2" style="gap:8px; margin-bottom:6px;">
                         <input type="text" value="${b.title || ""}" placeholder="Book Title" data-btitle="${b.id}" />
