@@ -5814,9 +5814,20 @@ function linkedGoalsHtml(areaName) {
 
       document.getElementById("add-book").onclick = submitNewBook;
 
+      const resetMobileZoom = () => {
+        if (!window.matchMedia("(max-width: 900px)").matches) return;
+        const vp = document.querySelector('meta[name="viewport"]');
+        if (!vp) return;
+        vp.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
+        clearTimeout(window.__vpZoomRestoreTimer);
+        window.__vpZoomRestoreTimer = setTimeout(() => {
+          vp.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
+        }, 400);
+      };
       const tagBtn = document.getElementById("new-book-tag-btn");
       if (tagBtn) {
         tagBtn.onclick = e => {
+          resetMobileZoom();
           e.stopPropagation();
           r.newTagPopOpen = !r.newTagPopOpen;
           if (r.newTagPopOpen) r.editingTagSource = r.newBookTag || "";
