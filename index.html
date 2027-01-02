@@ -6006,7 +6006,10 @@ const renameSharedTag = (oldTag, newTag) => {
         let changed = false;
 
         if (r.bookTagEditMode[id] && r.bookTagEditSource[id]) {
-          if (val && val !== r.bookTagEditSource[id]) {
+          if (!val) {
+            deleteSharedTag(r.bookTagEditSource[id]);
+            changed = true;
+          } else if (val !== r.bookTagEditSource[id]) {
             renameSharedTag(r.bookTagEditSource[id], val);
             changed = true;
           }
