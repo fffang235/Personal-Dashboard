@@ -845,6 +845,27 @@
       .main textarea {
         font-size: 16px;
       }
+      .book-card-actions {
+        flex-wrap: wrap !important;
+        justify-content: flex-end !important;
+        max-width: 126px;
+      }
+      .book-card-actions [data-btagbtn] {
+        order: 2;
+        height: 24px !important;
+        padding: 0 6px !important;
+        font-size: 10px !important;
+      }
+      .book-card-actions [data-btagbtn] span {
+        max-width: 74px !important;
+        font-size: 10px !important;
+      }
+      .book-card-actions [data-bedit],
+      .book-card-actions [data-btoggle] {
+        order: 1;
+        width: 28px !important;
+        height: 28px !important;
+      }
     }
     .dp-task-row {
       display: flex;
@@ -5588,7 +5609,7 @@ function linkedGoalsHtml(areaName) {
                     `}
                   </div>
                  <div style="display:inline-flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
-                    <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center; position:relative;">
+                    <div class="row book-card-actions" style="gap:6px; flex-wrap:nowrap; align-items:center; position:relative;">
                      <div style="position:relative;">
                         <button type="button" class="btn small ${bookTags.length ? "primary" : ""}" data-btagbtn="${b.id}" title="${bookTags.length ? `Tags: ${bookTags.join(", ")}` : "Set tags"}" aria-label="Book tags" style="height:32px; padding:0 8px; display:inline-flex; align-items:center; gap:4px;">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
