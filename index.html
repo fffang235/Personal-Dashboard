@@ -5857,13 +5857,32 @@ const renameSharedTag = (oldTag, newTag) => {
         if (r.newTagEditSource === oldVal) r.newTagEditSource = newVal;
       };
 
+      const deleteSharedTag = targetTag => {
+        const target = String(targetTag || "").trim();
+        if (!target) return;
+        r.tags = (r.tags || []).filter(tg => tg !== target);
+        r.newBookTags = (r.newBookTags || []).filter(tg => tg !== target);
+        r.filterTags = (r.filterTags || []).filter(tg => tg !== target);
+        r.books.forEach(bk => {
+          if (bk.tag === target) bk.tag = "";
+          if (Array.isArray(bk.tags)) bk.tags = bk.tags.filter(tg => tg !== target);
+        });
+        Object.keys(r.bookTagEditSource || {}).forEach(k => {
+          if (r.bookTagEditSource[k] === target) r.bookTagEditSource[k] = "";
+        });
+        if (r.newTagEditSource === target) r.newTagEditSource = "";
+      };
+
       const commitNewBookTag = ({ closePop = false } = {}) => {
         const inp = document.getElementById("new-book-tag-input");
         const val = (inp ? inp.value : "").trim();
         let changed = false;
 
         if (r.newTagEditMode && r.newTagEditSource) {
-          if (val && val !== r.newTagEditSource) {
+          if (!val) {
+            deleteSharedTag(r.newTagEditSource);
+            changed = true;
+          } else if (val !== r.newTagEditSource) {
             renameSharedTag(r.newTagEditSource, val);
             changed = true;
           }
