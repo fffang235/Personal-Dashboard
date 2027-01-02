@@ -5678,14 +5678,9 @@ function linkedGoalsHtml(areaName) {
                   <div style="flex:1 1 auto; min-width:0;">
                    ${isEditing ? `
                       <div class="book-edit-fields">
-                        <div class="book-edit-row-main grid-2" style="gap:8px; margin-bottom:6px;">
-                          <input type="text" value="${b.title || ""}" placeholder="Book Title" data-btitle="${b.id}" />
-                          <input type="text" value="${b.author || ""}" placeholder="Author" data-bauthor="${b.id}" />
-                        </div>
-                        <div class="book-edit-series-track" style="display:grid; grid-template-columns:minmax(0, 1fr) 76px; gap:8px;">
-                          <input type="text" value="${b.series || ""}" placeholder="Series" data-bseries="${b.id}" />
-                          <input type="text" value="${cleanTrack}" placeholder="Track #" data-btrack="${b.id}" />
-                        </div>
+                        <b style="font-size:14px;">${b.title || "Untitled"}</b>
+                        <span class="muted" style="font-size:11.5px;">— ${b.author || "Unknown"}</span>
+                        ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px; font-size:11px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
                       </div>
                     ` : `
                       <b style="font-size:14px;">${b.title}</b>
@@ -5733,20 +5728,47 @@ function linkedGoalsHtml(areaName) {
                     </div>
                     ${isEditing ? `
                       <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center;">
-                        <select data-bstatus="${b.id}" style="width:124px; min-width:0;">
-                          <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
-                          <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
-                          <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
-                          <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
-                          <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
-                        </select>
-                        <button type="button" class="btn small danger" data-bdel="${b.id}">Delete</button>
+                        <button type="button" class="btn small danger" data-bdel="${b.id}" title="Delete book" aria-label="Delete book" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </button>
                       </div>
                     ` : ""}
                   </div>
                 </div>
 
                 ${showDetails ? `
+                  ${isEditing ? `
+                    <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+                      <div>
+                        <label class="muted">Book Title</label>
+                        <input type="text" placeholder="Book Title" value="${b.title || ""}" data-btitle="${b.id}" style="margin-top:3px;" />
+                      </div>
+                      <div>
+                        <label class="muted">Author</label>
+                        <input type="text" placeholder="Author" value="${b.author || ""}" data-bauthor="${b.id}" style="margin-top:3px;" />
+                      </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1fr); gap:10px; margin-bottom:10px;">
+                      <div>
+                        <label class="muted">Series</label>
+                        <input type="text" placeholder="Series" value="${b.series || ""}" data-bseries="${b.id}" style="margin-top:3px;" />
+                      </div>
+                      <div>
+                        <label class="muted">Track #</label>
+                        <input type="text" placeholder="Track #" value="${cleanTrack}" data-btrack="${b.id}" style="margin-top:3px;" />
+                      </div>
+                      <div>
+                        <label class="muted">Status</label>
+                        <select data-bstatus="${b.id}" style="margin-top:3px;">
+                          <option value="reading" ${b.status === "reading" ? "selected" : ""}>Reading</option>
+                          <option value="finished" ${b.status === "finished" ? "selected" : ""}>Finished</option>
+                          <option value="tbr" ${b.status === "tbr" ? "selected" : ""}>TBR</option>
+                          <option value="interested" ${b.status === "interested" ? "selected" : ""}>Interested</option>
+                          <option value="dnf" ${b.status === "dnf" ? "selected" : ""}>DNF</option>
+                        </select>
+                      </div>
+                    </div>
+                  ` : ""}
                   <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); gap:16px; margin-bottom:10px;">
                     <div>
                       <label class="muted">Format</label>
