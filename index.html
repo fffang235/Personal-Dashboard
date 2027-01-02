@@ -949,6 +949,18 @@
         padding-top: 0;
         padding-bottom: 0;
       }
+      .book-del-desktop { display: none !important; }
+      .book-title-edit-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .book-del-mobile { margin-left: auto; flex-shrink: 0; }
+    }
+
+    @media (min-width: 901px) {
+      .book-del-mobile { display: none !important; }
     }
     .dp-task-row {
       display: flex;
@@ -5676,13 +5688,7 @@ function linkedGoalsHtml(areaName) {
               <div class="card card-inner" style="margin-bottom:12px; position:relative; z-index:${isTagPopOpen ? "220" : "1"};">
                 <div class="row" style="justify-content:space-between; align-items:flex-start; flex-wrap:nowrap; gap:8px; margin-bottom:${showDetails ? "10px" : "0"};">
                   <div style="flex:1 1 auto; min-width:0;">
-                   ${isEditing ? `
-                      <div class="book-edit-fields">
-                        <b style="font-size:14px;">${b.title || "Untitled"}</b>
-                        <span class="muted" style="font-size:11.5px;">— ${b.author || "Unknown"}</span>
-                        ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px; font-size:11px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
-                      </div>
-                    ` : `
+                   ${isEditing ? `` : `
                       <b style="font-size:14px;">${b.title}</b>
                       <span class="muted" style="font-size:11.5px;">— ${b.author || "Unknown"}</span>
                       ${(b.series || cleanTrack) ? `<div class="muted" style="margin-top:2px; font-size:11px;">${b.series ? `Series <b>${b.series}</b> ` : ""}${cleanTrack ? `<b>#${cleanTrack}</b>` : ""}</div>` : ""}
@@ -5727,11 +5733,9 @@ function linkedGoalsHtml(areaName) {
                       <button type="button" class="btn small" data-btoggle="${b.id}" title="${showDetails ? "Collapse" : "Expand"}" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:14px;">${showDetails ? "⌃" : "⌄"}</button>
                     </div>
                     ${isEditing ? `
-                      <div class="row" style="gap:6px; flex-wrap:nowrap; align-items:center;">
-                        <button type="button" class="btn small danger" data-bdel="${b.id}" title="Delete book" aria-label="Delete book" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                        </button>
-                      </div>
+                      <button type="button" class="btn small danger book-del-desktop" data-bdel="${b.id}" title="Delete book" aria-label="Delete book" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                      </button>
                     ` : ""}
                   </div>
                 </div>
@@ -5739,8 +5743,13 @@ function linkedGoalsHtml(areaName) {
                 ${showDetails ? `
                   ${isEditing ? `
                     <div class="grid-2" style="gap:10px; margin-bottom:10px;">
-                      <div>
-                        <label class="muted">Book Title</label>
+                      <div class="book-title-edit-wrap">
+                        <div class="book-title-edit-head">
+                          <label class="muted">Book Title</label>
+                          <button type="button" class="btn small danger book-del-mobile" data-bdel="${b.id}" title="Delete book" aria-label="Delete book" style="width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                          </button>
+                        </div>
                         <input type="text" placeholder="Book Title" value="${b.title || ""}" data-btitle="${b.id}" style="margin-top:3px;" />
                       </div>
                       <div>
