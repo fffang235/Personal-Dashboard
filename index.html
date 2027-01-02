@@ -901,17 +901,42 @@
       .book-edit-series-track [data-btrack] {
         text-align: right;
       }
+      .card-inner > .row > div:last-child {
+        margin-left: auto;
+        align-items: flex-end !important;
+      }
+      .book-card-actions {
+        justify-content: flex-end !important;
+        width: 100%;
+      }
       .card-inner:has([data-btitle]) > .row > div:last-child {
         width: 100%;
+        margin-left: 0;
         align-items: stretch !important;
       }
       .card-inner:has([data-btitle]) > .row > div:last-child > .row:last-child {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 6px;
         width: 100%;
       }
       .card-inner:has([data-btitle]) > .row > div:last-child [data-bstatus] {
-        width: 100% !important;
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto !important;
+      }
+      .card-inner:has([data-btitle]) > .row > div:last-child [data-bdel] {
+        flex-shrink: 0;
+        height: 44px;
+      }
+      .card-inner:has([data-btitle]) > div[style*="grid-template-columns"] {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+      .card-inner:has([data-btitle]) > div[style*="grid-template-columns"] > div:first-child .multi-dd-menu {
+        left: auto;
+        right: 0;
       }
       .multi-dd summary,
       .main select,
